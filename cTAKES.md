@@ -383,6 +383,116 @@ on the FileTreeXmiWriter CC provided by cTAKES. The file names should be <docume
 
 
 ## Create an AE
+Now we will create our own AE to process our notes. Specificially, we will create a RegexAnnotator that finds
+patterns for a given regular expression in the text. While we are at it, we will create a new type for our
+annotator to add to the CAS, thereby extending the cTAKES type system. Let's create the new type first.
+
+### Create a new Type
+We do not want to mess with the cTAKES TypeSystem.xml files. Rather, we want to create our own
+type system and merge it with the cTAKES type system. 
+
+First, we will create our own TypeSystem.xml file and define our Text type. Go into src/main/resources and 
+create a "tutorial" directory. Create a new TypeSystem.xml file in the new directory. We will define our
+type here using xml. For simplicity, we only define one type (the Text type), but you could define more.
+
+```xml
+<typeSystemDescription xmlns="http://uima.apache.org/resourceSpecifier">
+    <name>tutorial.TypeSystem</name>
+    <description/>
+    <version>1.0</version>
+    <vendor/>
+    <types>
+        <typeDescription>
+            <name>tutorial.types.Text</name>
+            <description/>
+            <supertypeName>uima.tcas.Annotation</supertypeName>
+            <features>
+                <featureDescription>
+                    <name>text</name>
+                    <description/>
+                    <rangeTypeName>uima.cas.String</rangeTypeName>
+                </featureDescription>
+                <featureDescription>
+                    <name>size</name>
+                    <description/>
+                    <rangeTypeName>uima.cas.Integer</rangeTypeName>
+                </featureDescription>
+            </features>
+        </typeDescription>
+    </types>
+</typeSystemDescription>
+```
+Notice that our supertypeName is uima.tcas.Annotation. Thus, our Text class will inherit the properties of that
+class (namely, the begin and end properties). We have also added a text feature to store the text of the annotation 
+and a size property to store the length of the text. Note that the data types are uima.cas.Integer and
+uima.cas.String types rather than simply Integer and String. 
+
+In order for the UIMA FIT framework to find our TypeSystem and merge it with cTAKES, we need to add
+some metadata to our project:
+- Create a directory under src/main/resources called "META-INF"
+- Create a directory under "META-INF" called "org.apache.uima.fit" (yes, the directory name contains periods)
+- Within the org.apache.uima.fit directory, create a file called "types.txt" and paste this content
+```
+classpath*:tutorial/types/TypeSystem.xml
+```
+Notice how the path matches the name of our typeSystemDescription in the xml.
+
+We are going to use the jcasgen maven plugin to generate this type for us. You do not want to do it yourself.
+```xml
+<plugin>
+  <groupId>org.apache.uima</groupId>
+  <artifactId>jcasgen-maven-plugin</artifactId>
+  <version>2.9.0</version>  <!-- change this to the latest version -->
+  <executions>
+      <execution>
+          <goals><goal>generate</goal></goals>  <!-- this is the only goal -->
+          <!-- runs in phase process-resources by default -->
+          <configuration>
+
+              <!-- REQUIRED -->
+              <typeSystemIncludes>
+                  <!-- one or more ant-like file patterns
+                        identifying top level descriptors -->
+                  <typeSystemInclude>src/main/resources/tutorial/TypeSystem.xml
+                  </typeSystemInclude>
+              </typeSystemIncludes>
+
+              <!-- OPTIONAL -->
+              <!-- a sequence of ant-like file patterns
+                    to exclude from the above include list -->
+              <typeSystemExcludes>
+              </typeSystemExcludes>
+
+              <!-- OPTIONAL -->
+              <!-- where the generated files go -->
+              <!-- default value:
+                    ${project.build.directory}/generated-sources/jcasgen" -->
+              <outputDirectory>
+              </outputDirectory>
+
+              <!-- true or false, default = false -->
+              <!-- if true, then although the complete merged type system
+                    will be created internally, only those types whose
+                    definition is contained within this maven project will be
+                    generated.  The others will be presumed to be
+                    available via other projects. -->
+              <!-- OPTIONAL -->
+              <limitToProject>true</limitToProject>
+          </configuration>
+      </execution>
+  </executions>
+</plugin>
+```
+Once you do that, go to the maven window and clean and then package your project. 
+This should automatically generate your types under target/classes/tutorial/types
+(as defined by the name of the typeDescription name in your TypeSystem.xml file). 
+There you should see Text.class and Text_Type.class. You do not need to worry about 
+the implementation of these classes. But now that they are generated, our UIMA
+components can make use of them. Whenever you need jcasgen to regenerate your types, I recommend first cleaning and then
+packaging. It is a bit finicky.
+
+### Create the RegexAnnotator
+Now we are ready to use this type with our annotator. 
 
 ## Create a CC
 
