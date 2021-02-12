@@ -75,7 +75,7 @@ For our example, lets just do one patient with one note to keep things simple. T
 The patient says they took 325 mg aspirin for knee pain.
 ```
 
-Now let's create a Main.java class to serve as your entry point into the program.
+Now let's create a DefaultClinicalPipelineMain.java class to serve as your entry point into the program.
 **Note**: You must have set the classpath in intellij to the rest of cTAKES in order for you to be able to run
 this from intellij, as mentioned above. 
 - right-click on src/main/java -> New -> package and call it "tutorial"
@@ -338,9 +338,6 @@ public class CRMain {
         builder.set("umlsKey", UMLS_KEY);
         builder.set(ConfigParameterConstants.PARAM_PIPER, PIPER_FILE);
 
-        // Add the default CC
-        builder.writeXMIs(OUTPUT_DIR);
-
         // Load the piper file line by line
         piperReader.loadPipelineFile(PIPER_FILE);
 
@@ -350,13 +347,44 @@ public class CRMain {
 ```
 
 Note that we remove the INPUT_DIR and the portion of the code that added the CR. We will be defining our own CR and setting its
-parameters within the piper file instead. Let's do that now. We will use our own CR as the reader, load the default clinical
-pipeline piper file. And then specify the FileXmiWriter 
+parameters within the piper file instead. We will do the same for the xmi writer.
+Let's do that now. We will use our own CR as the reader, load the default clinical
+pipeline piper file, and then specify the FileXmiWriter within the piper file this time.
+```
+// Our custom CR
+add tutorial.LineReader InputFile=C:/root/vdt/icapa/nlp/ctakes-example-repos/ctakes-example/references/cr/documents.txt
 
+// Default Clinical Pipeline
+load ./resources/org/apache/ctakes/clinical/pipeline/DefaultFastPipeline.piper
+
+// FileTreeXmiWriter provided by cTAKES
+add org.apache.ctakes.core.cc.FileTreeXmiWriter OutputDirectory=C:/root/vdt/icapa/nlp/ctakes-example-repos/ctakes-example/references/cr/annotations
 ```
 
+We have not created our LineReader CR yet so let's do that. Create a LineReader.java file in the tutorial package and
+paste this code.
+```java
+TODO
 ```
 
+Check the comments and code for a detailed description of everything. To summaraize the key takeaways:
+- A CR should extend JCasCollectionReader_ImplBase
+- Specify ConfigurationParameters if necessary
+- Implement the following methods
+  - initialize(): Called once when the CR is first created
+  - hasNext(): Called after initialize() and before readNext(). Returns true if there are more documents to process.
+  You should clean up resources here before returning false.
+  - getNext(): Called after readNext() returns true. The main things you want to do here are
+    - set the document text on the CAS
+    - optionally add the DocumentID annotation to the CAS
+
+Now you should be able to run this program and have the output show up in the OutputDirectory defined in the piper file
+on the FileTreeXmiWriter CC provided by cTAKES. The file names should be <document-id>.xmi
+
+
+## Create an AE
+
+## Create a CC
 
 # Components
 ## Collection Readers (CRs)
