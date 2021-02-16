@@ -13,7 +13,7 @@ All these terms will be described in more detail later in the document. However,
 - **UIMA Pipeline**: 
 - **Pipeline**: 
 
-# A Very Simple Example
+# Some Simple Examples
 In this example, we will walk through the full process of creating an NLP pipeline using UIMA and cTAKES. We will define our own UIMA components and make use of existing ones provided by cTAKES. 
 ## Setup
 - Download the community version of intellij [here](https://www.jetbrains.com/idea/download/#section=windows). We will use this as our IDE.
@@ -573,12 +573,13 @@ So let's say that we want our output to CSV of all UmlsConcepts within all Medic
 ```
 TODO
 medication_mention_address,begin,end,umls_concept_address,coding_scheme_code,cui,tui,preferredText
-294,34,41,
-294,34,41,
-294,34,41,
-294,34,41,
-294,34,41,
-294,34,41,
+medication_mention_address,begin,end,umls_concept_address,coding_scheme_code,cui,tui,preferredText
+294,34,41,256,RXNORM,1191,C0004057,T121,Aspirin
+294,34,41,226,RXNORM,1191,C0004057,T109,Aspirin
+294,34,41,276,SNOMEDCT_US,7947003,C0004057,T121,Aspirin
+294,34,41,246,SNOMEDCT_US,7947003,C0004057,T109,Aspirin
+294,34,41,266,SNOMEDCT_US,387458008,C0004057,T121,Aspirin
+294,34,41,236,SNOMEDCT_US,387458008,C0004057,T109,Aspirin
 ```
 There are six rows because there are six UmlsConcepts. The medication_mention_address, begin, and end columns all come from MedicationMention. In our case,
 they will be the same for each UmlsConcept because they are all inherited from the same MedicationMention. If we had more MedicationMentions, then UmlsConcepts
@@ -633,6 +634,10 @@ a separate base class for CCs is and usually just exend the JCasAnnotator_ImplBa
 see in the cTAKES source. But, for the sake of this example, we will extend JCasCasConsumer_ImplBase.
 
 ### Run the pipeline
+Now you should be able to run the CCMain pipeline using your new CC and have the output written to the OutputFile you specified in your
+piper file. So now you have learned not only how to write a CC, but also how to analyze the CAS and integrate third party libraries.
+
+## 
 
 # Components
 ## Collection Readers (CRs)
