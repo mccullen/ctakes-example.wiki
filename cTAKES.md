@@ -1,4 +1,20 @@
 - [Terms and Abbreviations](#terms-and-abbreviations)
+- [Some Simple Examples](#some-simple-examples)
+  - [Setup](#setup)
+  - [Run the Default Clinical Pipeline](#run-the-default-clinical-pipeline)
+  - [Create a CR](#create-a-cr)
+  - [Create an AE](#create-an-ae)
+    - [Create a Piper File and a Main With Our Custom AE](#Create-a-Piper-File-and-a-Main-With-Our-Custom-AE)
+    - [Create a new Type](#create-a-new-type)
+    - [Create the RegexAnnotator](#create-the-regexannotator)
+    - [Run the Pipeline](#run-the-pipeline)
+  - [Create a CC](#create-a-cc)
+    - [Create a Piper File and a Main With Our Custom CC](#create-a-piper-file-and-a-main-with-our-custom-cc)
+    - [Import Third Party Library](#import-third-party-library)
+    - [Create the MedicationMentionWriter](#create-the-medicationmentionwriter)
+    - [Run the Pipeline](#run-the-pipeline-1)
+  - [Package your Components](#package-your-components)
+    - [Use Package with cTAKES Binaries](#use-package-with-ctakes-binaries)
 
 # Terms and Abbreviations
 All these terms will be described in more detail later in the document. However, it is useful to define them upfront since they are used so frequently throughout the online documentation that it is basically a prerequisite and often assumed that you know what it means beforehand. You will learn more concretely about these concepts as we step through a very simple example to demonstrate how everything fits together. 
