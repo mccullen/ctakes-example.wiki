@@ -385,9 +385,31 @@ on the FileTreeXmiWriter CC provided by cTAKES. The file names should be <docume
 ## Create an AE
 Now we will create our own AE to process our notes. Specificially, we will create a RegexAnnotator that finds
 patterns for a given regular expression in the text. While we are at it, we will create a new type for our
-annotator to add to the CAS, thereby extending the cTAKES type system. Let's create the new type first.
+annotator to add to the CAS, thereby extending the cTAKES type system. 
+
+### Create a Piper File and a Main With Our Custom AE
+Our pipeline will be as follows:
+- LineReader CR reads in documents
+- DefaultClinicalPipeline AEs process document, adding Types to the CAS
+- Our custom AE further processes the document by
+  - finding mentions of "trauma" and "loss of consciousness" by setting the Regex configuration parameter
+  - adding the Text type to the CAS for each mention that is found
+- FileTreeXmiWriter CC writes output to our OutputDirectory
+```
+TODO
+```
+
+Now let's create an AEMain.java file. This is the same as CRMain.java except we are using a different
+PIPER_FILE.
+
+```java
+TODO
+```
 
 ### Create a new Type
+Now, let's create a new type for our AE to add to the CAS. Note that we could just use types provided by
+cTAKES in its TypeSystem.xml files, however, for illustration purposes, we will create our own.
+
 We do not want to mess with the cTAKES TypeSystem.xml files. Rather, we want to create our own
 type system and merge it with the cTAKES type system. 
 
@@ -492,9 +514,125 @@ components can make use of them. Whenever you need jcasgen to regenerate your ty
 packaging. It is a bit finicky.
 
 ### Create the RegexAnnotator
-Now we are ready to use this type with our annotator. 
+Now we are ready to use this type with our annotator. Let's create our RegexAnnotator class:
+```java
+TODO
+```
+You will notice that this is very similar to our CR implementation, except we are extending a 
+different base class so are implementing different methods. The most important things to note are
+- An AE should extend JCasAnnotator_ImplBase
+- Specify ConfigurationParameters if necessary, just as with a CR
+- Implement the following methods
+  - initialize(): Called once when the AE is first created
+  - process(): Called after initalize() and once for each document processed. This is where 
+  you should do things with the CAS like add types or analyze the types that have been added
+  by previous UIMA components.
+  - destroy(): Called once when the AE is about to be destroyed since there are no more 
+  documents left to process. You should clean up resources here (close streams and connections, etc.)
+  if necessary. 
+
+### Run the Pipeline
+We should now be able to run our piperline. Let's do that on the following InputFile, which we will call
+documents.txt. Recall that our LineReader considers each line a separate document. Make sure the 
+InputFile configuration parameter is set to the location of documents.txt!
+```
+The patient says they took 325 mg aspirin for knee pain.
+The patient has traumatic brain injury and has been experiencing loss of consciousness.
+```
+Run AEMain and you should see the output in the OUTPUT_DIR that you specified in AEMain. 
+Have a look at 2.xmi (the annotations for the second document). You should be able to find these elements
+```xml
+<types3:Text xmi:id="854" sofa="1" begin="16" end="22" text="trauma" size="6"/>
+<types3:Text xmi:id="860" sofa="1" begin="65" end="86" text="loss of consciousness" size="21"/>
+```
+Great. Now you have learned to both extend the TypeSystem and create a custom AE. 
 
 ## Create a CC
+Now, let's create our own CC. Let's say we are only interested in MedicationMentions and we want to write them out to a CSV file. 
+In the process of doing this, you will learn
+- how to create a CC
+- how to integrate a third party library
+- how to analyze the CAS
+
+Let's have a look at the MedicationMention from a previous example
+```xmi
+<textsem:MedicationMention xmi:id="294" sofa="1" begin="34" end="41" id="0" ontologyConceptArr="256 226 276 246 266 236" typeID="1" discoveryTechnique="1" confidence="0.0" polarity="1" uncertainty="0" conditional="false" generic="false" subject="patient" historyOf="0"/>
+```
+All these properties are pretty straight forward except ontologyConceptArr. Recall that the space separated values in ontologyConceptArr are the ids of
+OntologyConcept types (in our case, they are UmlsConcepts that inherit from OntologyConcept) that occur elsewhere in the CAS. Let's have a look at them
+
+```xml
+<refsem:UmlsConcept xmi:id="256" codingScheme="RXNORM" code="1191" score="0.0" disambiguated="false" cui="C0004057" tui="T121" preferredText="Aspirin"/>
+<refsem:UmlsConcept xmi:id="226" codingScheme="RXNORM" code="1191" score="0.0" disambiguated="false" cui="C0004057" tui="T109" preferredText="Aspirin"/>
+<refsem:UmlsConcept xmi:id="276" codingScheme="SNOMEDCT_US" code="7947003" score="0.0" disambiguated="false" cui="C0004057" tui="T121" preferredText="Aspirin"/>
+<refsem:UmlsConcept xmi:id="246" codingScheme="SNOMEDCT_US" code="7947003" score="0.0" disambiguated="false" cui="C0004057" tui="T109" preferredText="Aspirin"/>
+<refsem:UmlsConcept xmi:id="266" codingScheme="SNOMEDCT_US" code="387458008" score="0.0" disambiguated="false" cui="C0004057" tui="T121" preferredText="Aspirin"/>
+<refsem:UmlsConcept xmi:id="236" codingScheme="SNOMEDCT_US" code="387458008" score="0.0" disambiguated="false" cui="C0004057" tui="T109" preferredText="Aspirin"/>
+```
+So let's say that we want our output to CSV of all UmlsConcepts within all MedicationMentions. In this case, our output would look something like
+```
+TODO
+medication_mention_address,begin,end,umls_concept_address,coding_scheme_code,cui,tui,preferredText
+294,34,41,
+294,34,41,
+294,34,41,
+294,34,41,
+294,34,41,
+294,34,41,
+```
+There are six rows because there are six UmlsConcepts. The medication_mention_address, begin, and end columns all come from MedicationMention. In our case,
+they will be the same for each UmlsConcept because they are all inherited from the same MedicationMention. If we had more MedicationMentions, then UmlsConcepts
+from different MedicationMentions would have different values for those properties. The rest of the properties come from UmlsConcept. 
+
+Now that we have our desired output clearly defined, let's define our piper file.
+
+### Create a Piper File and a Main With Our Custom CC
+Our pipeline will read in the notes using the FileTreeReader, send them through the default clinical pipeline, and then write the medication mentions
+using our custom CC. So, our piper file will look like this
+```
+TODO
+```
+Note that we added the FileTreeReader in the piper file rather than hard coding it in the main(). Thus, our CCMain.java file can remain the same
+as our AE and CR Main with just the updated paths
+```java
+TODO
+```
+
+### Import Third Party Library
+We are going to make use of a third party library to write our CSV. Add this dependency to your pom.xml and refresh your maven dependencies.
+
+```
+<dependency>
+    <groupId>com.opencsv</groupId>
+    <artifactId>opencsv</artifactId>
+    <version>5.3</version>
+</dependency>
+```
+
+### Create the MedicationMentionWriter
+Now we need to create our CC that will use Open CSV. Create a new class called MedicationMentionWriter and copy the following content
+```java
+TODO
+```
+The most important things to notice:
+- An CC should extend JCasCasConsumer_ImplBase
+- Specify ConfigurationParameters if necessary, just as with a CR and AE
+- Implement the following methods
+  - initialize(): Called once when the CC is first created
+  - process(): Called after initalize() and once for each document processed. This is where 
+  you should do things with the CAS like add types or analyze the types that have been added
+  by previous UIMA components.
+  - destroy(): Called once when the CC is about to be destroyed since there are no more 
+  documents left to process. You should clean up resources here (close streams and connections, etc.)
+  if necessary. 
+
+Note that there really isn't much difference between CCs and AEs in terms of the methods you implement. In fact, JCasCasConsumer_ImplBase
+is just an extension of JCasAnnotator_ImplBase. Additionally, if you look at the source code of a lot of the CCs provided by cTAKES,
+most of them actually extend JCasAnnotator_ImplBase instead of JCasCasConsumer_ImplBase. I'm actually not sure what the purpose of having
+a separate base class for CCs is and usually just exend the JCasAnnotator_ImplBase instead just because that is what you will
+see in the cTAKES source. But, for the sake of this example, we will extend JCasCasConsumer_ImplBase.
+
+### Run the pipeline
 
 # Components
 ## Collection Readers (CRs)
