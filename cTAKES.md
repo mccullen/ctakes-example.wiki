@@ -637,7 +637,12 @@ see in the cTAKES source. But, for the sake of this example, we will extend JCas
 Now you should be able to run the CCMain pipeline using your new CC and have the output written to the OutputFile you specified in your
 piper file. So now you have learned not only how to write a CC, but also how to analyze the CAS and integrate third party libraries.
 
-## 
+## Package your Components
+Now you are ready to package your components so they can be used from the command line just like any other cTAKES component
+rather than from your Main files. Running programatically from a Main is mainly for developers to create and debug their components. But
+when you are done, you want to be able to run it using the .bat and .sh scripts in CTAKES_HOME/bin. So let's do that.
+
+To do this, you will need to put all your components and dependencies in CTAKES_HOME/lib
 
 # Components
 ## Collection Readers (CRs)
