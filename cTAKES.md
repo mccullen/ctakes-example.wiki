@@ -1,3 +1,5 @@
+- [Terms and Abbreviations](#terms-and-abbreviations)
+
 # Terms and Abbreviations
 All these terms will be described in more detail later in the document. However, it is useful to define them upfront since they are used so frequently throughout the online documentation that it is basically a prerequisite and often assumed that you know what it means beforehand. You will learn more concretely about these concepts as we step through a very simple example to demonstrate how everything fits together. 
 
@@ -642,7 +644,50 @@ Now you are ready to package your components so they can be used from the comman
 rather than from your Main files. Running programatically from a Main is mainly for developers to create and debug their components. But
 when you are done, you want to be able to run it using the .bat and .sh scripts in CTAKES_HOME/bin. So let's do that.
 
-To do this, you will need to put all your components and dependencies in CTAKES_HOME/lib
+To do this, you will need to put all your component and dependency (external library) jars in CTAKES_HOME/lib. If you have no dependencies,
+you can simply do "mvn package" from your project root or using the maven tool window. That will create a jar file in the "target" directory
+that you can put in CTAKES_HOME/lib. However, if you have dependencies, you will need to copy all your dependant jar files into CTAKES_HOME/lib
+as well. Alternatively, you can package all your components and dependencies together into a single jar file. Since the CC we created above
+depends on OpenCSV, we will need to either copy our jar and OpenCSV's jar into CTAKES_HOME/lib or bundle them both together. Let's do the
+latter using the [Maven Assembly Plugin](https://maven.apache.org/plugins/maven-assembly-plugin/usage.html). Add this to your POM
+```xml
+<!-- Package all jars together -->
+<plugin>
+    <artifactId>maven-assembly-plugin</artifactId>
+    <version>3.3.0</version>
+    <configuration>
+        <descriptorRefs>
+            <descriptorRef>jar-with-dependencies</descriptorRef>
+        </descriptorRefs>
+    </configuration>
+    <executions>
+        <execution>
+            <id>make-assembly</id> <!-- this is used for inheritance merges -->
+            <phase>package</phase> <!-- bind to the packaging phase -->
+            <goals>
+                <goal>single</goal>
+            </goals>
+        </execution>
+    </executions>
+</plugin>
+```
+This tells maven to package all your java class files and dependencies together into a single jar during the package phase. So run mvn package
+or click "Package" from the Maven tool window and you should find that you get two jars in your target directory:
+- **ctakes-example-1.0-SNAPSHOT.jar**: The regular jar with just your class files.
+- **ctakes-example-1.0-SNAPSHOT-jar-with-dependencies.jar**: The jar with all the dependencies in your pom.xml file
+
+Take the jar with dependencies and put it in CTAKES_HOME/lib. This should include your custom UIMA components as well as all the dependencies,
+namely OpenCSV. 
+
+### Use Package with cTAKES Binaries
+Now that you have your custom components and dependencies in CTAKES_HOME/lib, you are ready to run them with the cTAKES binaries
+rather than from a main() method. 
+
+Open up a command prompt and navigate (cd) to CTAKES_HOME. With CTAKES_HOME as your current working directory, execute
+```
+bin\runPiperFile.bat --key <umls-key> -p C:\path\to\piper\file
+```
+This will run your piper file just as you did before from main(). 
 
 # Components
 ## Collection Readers (CRs)
