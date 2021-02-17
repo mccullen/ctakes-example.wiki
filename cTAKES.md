@@ -540,6 +540,7 @@ paste in the code from the LineReader.java file in the source code.
 <details>
 <summary>LineReader.java</summary>
 <p>
+
 ```java
 package tutorial;
 
