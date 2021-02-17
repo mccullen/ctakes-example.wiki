@@ -33,9 +33,10 @@ to specify descriptions such as configuration parameters using java annotations.
   - **Cas Consumer (CC)**: Responsible for writing the populated CAS somewhere. 
 - **cTAKES Pipeline**: The series of UIMA components that you piece together to define your NLP pipeline. These are typically defined in piper files.
 
-So, a UIMA NLP pipeline for a **single** document can be visualized by the image below.
+# UIMA Overview
+A UIMA NLP pipeline for a **single** document can be visualized by the image below.
 
-TODO
+![](images/uima-pipeline.png)
 
 The steps involved are 
 - CR reads in the document. 
@@ -56,7 +57,8 @@ This process will be repeated until the CR deterimines that there are no longer 
 
 # cTAKES User Tutorial
 Follow the [User Install Guide](https://cwiki.apache.org/confluence/display/CTAKES/cTAKES+4.0+User+Install+Guide#cTAKES4.0UserInstallGuide-ProcessdocumentsusingcTAKES) to 
-install cTAKES.
+install cTAKES. Most likely, you will want to start with [running the default clinical pipeline](#runClinicalPipeline), but there are other binaries that cTAKES contains
+and the main ones are described below. 
 
 **IMORTANT NOTE**: You will need to create a UMLS account and make note of your UMLS key. cTAKES will use this behind the scenes. Until recently, you
 would use your UMLS username and password rather than a key. This is why the current documentation has you setting parameters like umls.user or --user and
@@ -70,7 +72,7 @@ are obselete so you will need to update the execute command. See [here](https://
 
 To run the default clinical pipeline use this command
 ```
-bin/runClinicalPipeline  -i <input-dir>  --xmiOut <output-dir>  --key <umls-key>
+bin/runClinicalPipeline -i <input-dir> --xmiOut <output-dir> --key <umls-key>
 ```
 where
 - **<input-dir>**: The directory with the .txt files of clinical notes. There should be one file per note. Note that 
@@ -535,9 +537,12 @@ add org.apache.ctakes.core.cc.FileTreeXmiWriter OutputDirectory=C:/root/vdt/icap
 
 We have not created our LineReader CR yet so let's do that. Create a LineReader.java file in the tutorial package and
 paste this code.
+<details>
+<summary>LineReader.java</summary>
 ```java
 TODO
 ```
+</details>
 
 Check the comments and code for a detailed description of everything. To summaraize the key takeaways:
 - A CR should extend JCasCollectionReader_ImplBase
