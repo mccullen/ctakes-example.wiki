@@ -536,9 +536,10 @@ add org.apache.ctakes.core.cc.FileTreeXmiWriter OutputDirectory=C:/root/vdt/icap
 ```
 
 We have not created our LineReader CR yet so let's do that. Create a LineReader.java file in the tutorial package and
-paste this code.
+paste in the code from the LineReader.java file in the source code.
 <details>
 <summary>LineReader.java</summary>
+<p>
 ```java
 package tutorial;
 
@@ -551,6 +552,7 @@ import org.apache.uima.fit.descriptor.ConfigurationParameter;
 import org.apache.uima.jcas.JCas;
 import org.apache.uima.resource.ResourceInitializationException;
 import org.apache.uima.util.Progress;
+import org.apache.uima.util.ProgressImpl;
 
 import java.io.*;
 
@@ -577,6 +579,8 @@ public class LineReader extends JCasCollectionReader_ImplBase {
     private String _documentText;
     // The number of documents processed so far
     private int _nDocumentsProcessed = 0;
+    // The number of documents total. Used for implementing getProgress()
+    private int _nDocumentsTotal = 0;
 
     /**
      * By the time you hit initialize, your configuration parameters WILL be set. So _inputFile WILL have
@@ -590,7 +594,20 @@ public class LineReader extends JCasCollectionReader_ImplBase {
         try {
             FileInputStream fileInputStream = new FileInputStream(_inputFile);
             _reader = new BufferedReader(new InputStreamReader(fileInputStream));
-        } catch (FileNotFoundException e) {
+            setNDocumentsTotal();
+        } catch (IOException e) {
+            LOGGER.error("Error loading file " + _inputFile, e);
+        }
+    }
+
+    private void setNDocumentsTotal() {
+        try {
+            FileInputStream fileInputStream = new FileInputStream(_inputFile);
+            BufferedReader reader = new BufferedReader(new InputStreamReader(fileInputStream));
+            while (reader.readLine() != null) {
+                ++_nDocumentsTotal;
+            }
+        } catch (Exception e) {
             LOGGER.error("Error loading file " + _inputFile, e);
         }
     }
@@ -645,11 +662,16 @@ public class LineReader extends JCasCollectionReader_ImplBase {
         documentId.addToIndexes();
     }
 
-    // I usually just ignore this, but it is used to track the percent of documents you have completed, probably used in
-    // UIMA tools that show a progress bar or something
+    // I usually just ignore this, but I've implemented it for illustration It is used to track the percent of
+    // documents you have completed, probably used in UIMA tools that show a progress bar or something.
+    // See https://uima.apache.org/d/uimaj-current/tutorials_and_users_guides.html#ugr.tug.cpe.collection_reader.developing
     @Override
     public Progress[] getProgress() {
-        return new Progress[0];
+        // This is how I would normally just ignore it
+        //return new Progress[0];
+        return new Progress[] {
+            new ProgressImpl(_nDocumentsProcessed, _nDocumentsTotal, Progress.ENTITIES)
+        };
     }
 
     // I'm not sure if this or destroy() actually ever get called. If I set a breakpoint and run, it never hits it.
@@ -659,9 +681,9 @@ public class LineReader extends JCasCollectionReader_ImplBase {
         super.close();
     }
 }
-
+</p>
+</detail>
 ```
-</details>
 
 Check the comments and code for a detailed description of everything. To summaraize the key takeaways:
 - A CR should extend JCasCollectionReader_ImplBase
