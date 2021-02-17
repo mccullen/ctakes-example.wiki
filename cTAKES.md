@@ -555,7 +555,11 @@ import org.apache.uima.resource.ResourceInitializationException;
 import org.apache.uima.util.Progress;
 import org.apache.uima.util.ProgressImpl;
 
-import java.io.*;
+import java.io.BufferedReader;
+import java.io.FileInputStream;
+import java.io.IOException;
+import java.io.InputStreamReader;
+
 
 /**
  * This is a collection reader so we are extending JCasCollectionReader_ImplBase
@@ -714,9 +718,25 @@ Our pipeline will be as follows:
   - finding mentions of "trauma" and "loss of consciousness" by setting the Regex configuration parameter
   - adding the Text type to the CAS for each mention that is found
 - FileTreeXmiWriter CC writes output to our OutputDirectory
+
+<details>
+<summary>ae.piper</summary>
+<p>
+
 ```
-TODO
+// Our custom CR
+reader tutorial.LineReader InputFile=C:/root/vdt/icapa/nlp/ctakes-example-repos/ctakes-example/references/cr/documents.txt
+
+// Default Clinical Pipeline
+load ./resources/org/apache/ctakes/clinical/pipeline/DefaultFastPipeline.piper
+
+add tutorial.RegexAnnotator Regex="trauma|loss of consciousness"
+
+// FileTreeXmiWriter provided by cTAKES
+add org.apache.ctakes.core.cc.FileTreeXmiWriter OutputDirectory=C:/root/vdt/icapa/nlp/ctakes-example-repos/ctakes-example/references/ae/annotations
 ```
+</p>
+</details>
 
 Now let's create an AEMain.java file. This is the same as CRMain.java except we are using a different
 PIPER_FILE.
@@ -774,9 +794,9 @@ some metadata to our project:
 - Create a directory under "META-INF" called "org.apache.uima.fit" (yes, the directory name contains periods)
 - Within the org.apache.uima.fit directory, create a file called "types.txt" and paste this content
 ```
-classpath*:tutorial/types/TypeSystem.xml
+classpath*:tutorial/TypeSystem.xml
 ```
-Notice how the path matches the name of our typeSystemDescription in the xml.
+Notice how the path matches the path to our TypeSystem.xml file relative to the resources directory
 
 We are going to use the jcasgen maven plugin to generate this type for us. You do not want to do it yourself.
 ```xml
@@ -1000,29 +1020,10 @@ namely OpenCSV.
 Now that you have your custom components and dependencies in CTAKES_HOME/lib, you are ready to run them with the cTAKES binaries
 rather than from a main() method. 
 
+Before you do this, you may need to replace any relative paths in your piper file with absolute paths since it may
+
 Open up a command prompt and navigate (cd) to CTAKES_HOME. With CTAKES_HOME as your current working directory, execute
 ```
 bin\runPiperFile.bat --key <umls-key> -p C:\path\to\piper\file
 ```
 This will run your piper file just as you did before from main(). 
-
-# Components
-## Collection Readers (CRs)
-## Analysis Engines (AEs)
-## Cas Consumers
-
-# Pipelines
-How do all these components fit together?
-
-# Installation
-## User
-### bin
-### config
-### lib
-### out
-## Developer
-
-# Default Clinical Pipeline
-
-# Customization by Example
-TODO: CRs, AEs, CCs, Dictionaries, Pipelines
