@@ -26,11 +26,32 @@ All these terms will be described in more detail later in the document. However,
 - **Cas**: A java class that serves as a container for storing UIMA types
 - **Jcas**: A java class that extends the CAS interface. The purpose of this class is to make it easier to interface with UIMA types generated using the **jcasgen** tool.
 - **UIMA Component**: A component of the NLP pipeline in the **UIMA Framework**. Different component types have different purposes. All components are implemented
-as java classes.
+as java classes. Traditionally, each component would also have a descriptor XML file, but these have largely been replaced by **uimaFIT**, which allows you
+to specify descriptions such as configuration parameters using java annotations. 
   - **Collection Reader (CR)**: Responsible for reading documents into the NLP pipeline.
   - **Analysis Engine (AE)**: Responsible for processing document texts and populating the CAS with UIMA Types
   - **Cas Consumer (CC)**: Responsible for writing the populated CAS somewhere. 
 - **cTAKES Pipeline**: The series of UIMA components that you piece together to define your NLP pipeline. These are typically defined in piper files.
+
+So, a UIMA NLP pipeline for a **single** document can be visualized by the image below.
+
+TODO
+
+The steps involved are 
+- CR reads in the document. 
+  - The UIMA framework provides the CAS to the CR
+  - The CR will usually set the document text on the CAS
+  - The CR is free to add UIMA Types to the CAS
+- AEs process the document
+  - The UIMA framework provides the same CAS to the AEs
+  - The AEs are free to analyze the CAS by viewing the types that have been added so far
+  - The AEs are also free to add new types to the CAS
+- CCs write the CAS somewhere
+  - The UIMA framework provides the same CAS to the CCs
+  - The CCs are also free to analyze and add types to the CAS
+  - The CCs usually serialize the CAS and the types somewhere such as a file or a database
+After everything is complete, the UIMA framework will empty the CAS for the next document.
+This process will be repeated until the CR deterimines that there are no longer any documents left to process.
 
 
 # cTAKES User Tutorial
@@ -42,9 +63,123 @@ would use your UMLS username and password rather than a key. This is why the cur
 umls.pass and --pass in various places. This is now an obselete practice and will not work. You must use the umls key parameter instead. See 
 [here](https://cwiki.apache.org/confluence/display/CTAKES/cTAKES+4.0.0.1) for more details. 
 ## bin
+The bin (short for binary) directory contains the batch/shell scripts that you use to run different cTAKES applications. The most important ones are described below.
+### runClinicalPipeline
+Runs the [Default Clinical Pipeline](https://cwiki.apache.org/confluence/display/CTAKES/Default+Clinical+Pipeline). Note that the --user and --pass parameters
+are obselete so you will need to update the execute command. See [here](https://cwiki.apache.org/confluence/display/CTAKES/cTAKES+4.0.0.1).
+
+To run the default clinical pipeline use this command
+```
+bin/runClinicalPipeline  -i <input-dir>  --xmiOut <output-dir>  --key <umls-key>
+```
+where
+- **<input-dir>**: The directory with the .txt files of clinical notes. There should be one file per note. Note that 
+you can nest directories inside this directory. For example, you could have your directory structure be
+```
+input-dir/
+  patient-1/
+    note-1.txt
+    note-2.txt
+  patient-2/
+    note-1.txt
+    note-2.txt
+```
+rather than
+```
+  input-dir/
+    note-1.txt
+    note-2.txt
+```
+if you prefer that structure.
+- **<output-dir>**: The directory to output the ctakes XMI files containing the annotations. The resulting directory structure
+will mirror the <input-dir>. For example, if your input directory tree looked like
+```
+input-dir/
+  patient-1/
+    note-1.txt
+    note-2.txt
+  patient-2/
+    note-1.txt
+    note-2.txt
+```
+then the output output-dir would look like
+```
+output-dir/
+  patient-1/
+    note-1.txt.xmi
+    note-2.txt.xmi
+  patient-2/
+    note-1.txt.xmi
+    note-2.txt.xmi
+```
+- **<umls-key>**: Your UMLS API key.
+
+This script is basically a very thin wrapper over runPiperFile. The default clinical pipeline piper file can be found here
+```
+CTAKES_HOME/resources/org/apache/ctakes/clinical/pipeline/DefaultFastPipeline.piper
+```
+so you could just use runPiperFile by setting this path for the piper file command line argument, as described below.
+
+### runctakesCPE
+Runs the UIMA Collection Processing Engine (CPE), which is a GUI where you can select the UIMA components (CRs, AEs, and CCs) to form your NLP pipeline
+and run it on a collection of documents. I typically favor using runPiperFile instead since this has you selecting XML descriptor files for your 
+component and I prefer to use uimaFIT and avoid XML descriptor files.
+### runctakesCVD
+Runs the CAS Visual Debugger (CVD), which is a GUI where you can run an AE on a single document by selecting its XML descriptor file and 
+pasting your document in a text box. After running your AE, the annotations in the CAS will appear in another pane in the GUI.
+Again, I typically prefer not to work with XML descriptor files so I favor either runPiperFile
+or running the annotator in a developer environment.
+### runDictionaryCreator
+Runs a GUI tool for creating a dictionary of UIMA vocabularies that you want cTAKES to use for its annotations. The default clinical pipeline
+will use the dictionary in 
+```
+CTAKES_HOME/resources/org/apache/ctakes/dictionary/lookup/fast/sno_rx_16ab
+CTAKES_HOME/resources/org/apache/ctakes/dictionary/lookup/fast/sno_rx_16ab/sno_rx_16ab.xml
+```
+which is a UMLS dictionary with SNOMED and RXNORM. But if you want to use other vocabularies from UMLS, you can use this tool. 
+
+The video [here](https://www.youtube.com/watch?v=4aOnafv-NQs&ab_channel=MatthewVita) shows you how you can do this. Then when you
+runPiperFile you can set the command line option to specify your custom dictionary.
+### runPiperCreator
+Runs a GUI tool to create a piper file. I generally do not use this either since creating piper files is pretty simple. But it can 
+be useful to get a list of all the UIMA components available.
+### runPiperFile
+Runs a [piper file](https://cwiki.apache.org/confluence/display/CTAKES/Piper+Files). You just need to supply the command line arguments. For example,
+you could run the default clinical pipeline using this command but specify your own custom dictionary that you created using runDictionaryCreator using
+the following command
+```
+bin/runPiperFile --key <umls-key> --xmiOut <output-dir> -p C:/path/to/DefaultFastPipeline.piper -l C:/path/to/dictionary/lookup/xml/file
+```
+where the parameters are defined as follows
+- **<umls-key>**: Your UMLS key
+- **<xmiOut>** (optional): The directory to write output XMIs to. This adds FileTreeXmiWriter to the end of the pipeline. You will notice that
+DefaultFastPipeline.piper actually does not have this CC in the piper file so this will add FileTreeXmiWriter to the pipeline. You could also just
+add
+```
+org.apache.ctakes.core.cc.FileTreeXmiWriter OutputDirectory=C:/path/to/output/dir
+```
+to the end of the piper file and omit this parameter. Or you could use any other CC you want instead. 
 ## config
+This directory just contains the log4j.xml file. I will not go over log4j here, but click [here](https://www.youtube.com/watch?v=-GkRuFU_sUg&ab_channel=BrandanJones) for a good video on it.
+
+In short, cTAKES will log info, errors, and other "levels" of information to the console. The main part of this file you may want to change is here
+```xml
+   <root>
+      <level value="INFO"/>
+      <appender-ref ref="consoleAppender" />
+		<!--<appender-ref ref="fileAppender" />-->
+	</root>
+```
+Currently, the level value is "INFO", so any log messages with that level OR HIGHER will get logged to the console. 
+See the log levels [here](https://logging.apache.org/log4j/2.x/manual/customloglevels.html). 
+
+You will also notice that the fileAppender is commented out. I recommend uncommenting it so the errors are persisted in the
+out/ctakes.log file and not merely logged to the console.
 ## lib
+This contains **most** of the ctakes jars and dependencies. I usually just use this location to drop off my own custom jar files
+to add my own UIMA components to cTAKES so I can use them with runPiperFile.
 ## out
+This is where ctakes.log will get added and persist the logs of your latest run IF you have added the fileAppender in the config/log4j.xml file.
 
 # cTAKES Developer Tutorial
 In this example, we will walk through the full process of creating an NLP pipeline using UIMA and cTAKES. We will define our own UIMA components and make use of existing ones provided by cTAKES. 
@@ -77,6 +212,10 @@ need to add it to our classpath if we want to run ctakes from intellij, which is
   the main() method in PiperFileRunner.java. A lot of the code in this first example is taken from there.
 - Now your pom.xml should look something like the image below. To actually download the dependencies, click the refresh button on the [Maven Tool Window](https://www.jetbrains.com/help/idea/maven-projects-tool-window.html)
 ![](images/dependencies.png)
+- [Download cTAKES source](https://cwiki.apache.org/confluence/display/CTAKES/cTAKES+4.0+Developer+Install+Guide) (optional)
+  - You do not actually need the cTAKES source to develop new UIMA components for cTAKES, but it can be useful for reference
+  - Look in ctakes-core for the source of most of the ctakes UIMA components
+  - I recommend using the intellij install guide, not eclipse
 
 ## Run the Default Clinical Pipeline
 In cTAKES, we usually use piper files to define our NLP pipeline. To see how this works, let's just do a quick run of 
