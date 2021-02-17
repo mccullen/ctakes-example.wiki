@@ -681,9 +681,9 @@ public class LineReader extends JCasCollectionReader_ImplBase {
         super.close();
     }
 }
-</p>
-</detail>
 ```
+</p>
+</details>
 
 Check the comments and code for a detailed description of everything. To summaraize the key takeaways:
 - A CR should extend JCasCollectionReader_ImplBase
