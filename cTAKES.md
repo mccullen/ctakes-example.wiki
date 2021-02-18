@@ -261,19 +261,39 @@ but will have xmi files rather than txt files that contain the annotations in an
 
 For our example, lets just do one patient with one note to keep things simple. This will be our sample note for patient-1:
 
-``
+```
 The patient says they took 325 mg aspirin for knee pain.
 ```
 
 ### Add Log4j Logging (optional)
+Like most java applications, cTAKES uses Log4j to log information. If you want, you can add some log4j configuration to configure your logging. 
+If you do not do this, the default log4j settings will be used. 
 
+Go to CTAKES_HOME/config/log4j.xml and copy the file to src/main/resources
+
+I will not go over how to use log4j. Click [here](https://www.youtube.com/watch?v=-GkRuFU_sUg&t=310s&ab_channel=BrandanJones) for a 
+good video tutorial. 
+
+The main part of interest to you will be this section.
+```xml
+<root>
+    <level value="INFO"/>
+    <appender-ref ref="consoleAppender" />
+    <!-- <appender-ref ref="fileAppender" /> -->
+</root>
+```
+
+Here you can change the logging level, which determins what stuff to log (errors, info, warnings, etc.) 
+and whether or not you want to persist the logs to a file or if merely displaying in the console is sufficient. 
+For development within intellij, I typically do not include the fileAppender but I wont tell you what to do.
+
+### Create Main Executable for Default Clinical Pipeline
 Now let's create a DefaultClinicalPipelineMain.java class to serve as your entry point into the program.
 **Note**: You must have set the classpath in intellij to the rest of cTAKES in order for you to be able to run
 this from intellij, as mentioned above. 
 - right-click on src/main/java -> New -> package and call it "tutorial"
 - right-click on the tutorial package -> New -> Java class and call it "Main"
 - Copy the following content:
-
 
 ```java
 package tutorial;
@@ -318,13 +338,27 @@ the first line in the piper file. If you did that, then you wouldn't need to cal
 - DefaultFastPipeline.piper also does not have a CC. A CC is not actually mandatory so failing to add one will not cause an error. However, that would be pretty pointless, so we
 added it using builder.writeXMIs(OUTPUT_DIR). This is basically the same thing as adding "add FileTreeXmiWriter OutputDirectory=C:/path/to/output/dir" as the
 last line in the file. If you did that, then you wouldn't need to call writeXMIs(). 
-- You will notice we are setting some "CLI" (command line interface) parameters. It is necessary to do this programmatically since we do not have lines 
-in the .piper file for the CR and CC, as described above. 
+- You will notice we are setting the InputDirectory and OutputDirectory parameters. These are configuration parameters for the FileTreeReader and FileTreeWriter.
+It is necessary set these programmatically since we do not have lines in the .piper file for the CR and CC, as described above. 
+I think the calls to readFiles() and writeXMIs() do set these implicitly, but we will do it explicitly for demonstration and clarity.
 - This is basically a simplified version of PiperFileRunner.java in the cTAKES source code. runPiperFile.bat is just a batch file that wraps a java 
 command that executes the main() in that class and sets the classpath accordingly.
+- If you want to use your own custom dictionary that you created by running CTAKES_HOME/bin/runDictionaryCreator, you could uncomment that line
+and specify the path to your dictionary.xml file. Otherwise, the default snomed/rxnorm dictionary will be used.
+- Calling builder.set() is basically the same as using **set** in the piper file. 
+So you could remove the calles to set() (except the the one where you set the PARAM_PIPER) with the equilivant piper commands at the top of your piper file:
+```
+set umlsKey=<umls-key>
+set InputDirectory=<input-directory>
+set LookupXml=path/to/lookup/xml
+```
+I have chosen not to do this in this case to avoid altering the piper file that came with cTAKES and for demonstration purposes. If you were
+using one of the CTAKES_HOME/bin binaries like runClinicalPipeline or runPiperFile, you could alternatively specify the key using the --key
+option.
+
 
 Let's look at the output file. It should look something like this:
-```xmi
+```xml
 <?xml version="1.0" encoding="UTF-8"?>
 <xmi:XMI xmlns:xmi="http://www.omg.org/XMI" xmlns:util="http:///org/apache/ctakes/typesystem/type/util.ecore" xmlns:tcas="http:///uima/tcas.ecore" xmlns:cas="http:///uima/cas.ecore" xmlns:type10="http:///org/cleartk/syntax/constituent/type.ecore" xmlns:ne="http:///org/cleartk/type/ne.ecore" xmlns:textsem="http:///org/apache/ctakes/typesystem/type/textsem.ecore" xmlns:types2="http:///org/apache/ctakes/assertion/zoner/types.ecore" xmlns:type6="http:///org/apache/ctakes/smokingstatus/i2b2/type.ecore" xmlns:refsem="http:///org/apache/ctakes/typesystem/type/refsem.ecore" xmlns:type11="http:///org/cleartk/syntax/dependency/type.ecore" xmlns:type="http:///de/tudarmstadt/ukp/dkpro/core/api/metadata/type.ecore" xmlns:type14="http:///org/cleartk/util/type.ecore" xmlns:assertion="http:///org/apache/ctakes/typesystem/type/temporary/assertion.ecore" xmlns:type8="http:///org/cleartk/score/type.ecore" xmlns:syntax="http:///org/apache/ctakes/typesystem/type/syntax.ecore" xmlns:type9="http:///org/cleartk/srl/type.ecore" xmlns:type2="http:///org/apache/ctakes/constituency/parser/uima/type.ecore" xmlns:types="http:///org/apache/ctakes/assertion/medfacts/types.ecore" xmlns:type7="http:///org/apache/ctakes/smokingstatus/type.ecore" xmlns:relation="http:///org/apache/ctakes/typesystem/type/relation.ecore" xmlns:type12="http:///org/cleartk/timeml/type.ecore" xmlns:type5="http:///org/apache/ctakes/sideeffect/type.ecore" xmlns:type15="http:///org/cleartk/ne/type.ecore" xmlns:type13="http:///org/cleartk/token/type.ecore" xmlns:structured="http:///org/apache/ctakes/typesystem/type/structured.ecore" xmlns:textspan="http:///org/apache/ctakes/typesystem/type/textspan.ecore" xmlns:libsvm="http:///org/apache/ctakes/smokingstatus/type/libsvm.ecore" xmlns:type3="http:///org/apache/ctakes/coreference/type.ecore" xmlns:type4="http:///org/apache/ctakes/drugner/type.ecore" xmi:version="2.0">
   <cas:NULL xmi:id="0"/>
