@@ -20,7 +20,7 @@
 # Terms and Abbreviations
 All these terms will be described in more detail later in the document. However, it is useful to define them upfront since they are used so frequently throughout the online documentation that it is basically a prerequisite and often assumed that you know what it means beforehand. You will learn more concretely about these concepts as we step through a very simple example to demonstrate how everything fits together. 
 
-- **Natural Language Processing (NLP)**: 
+- **Natural Language Processing (NLP)**: The process of using software to analyze free text or speech.
 - **Unstructured Information Management Architecture (UIMA)**: A general purpose java framework (set of tools and libraries) for NLP. "Unstructured Information" refers to data that does not conform to a tabular structure. An example of structured information would be a patient. You could represent a patients in a table by having each row represent a particular patient and each column represent his or her attributes (age, ethnicity, gender, etc.). An example of unstructured information would be things that do not nicely fit into this format such as text documents, video, and audio. Since it is usually text that we are analyzing, sometimes this unstructured information is just referred to as "documents" or, more properly, the **subject of analysis** (SOFA). "Management Architecture" refers to the design strategy used to read, process, and write unstructured information using **UIMA components** (see below). 
 - **UIMA Type**: A java class that is used to create model objects to store information about the analysis of unstructured information. For example, the [OntologyConcept](http://ctakes.apache.org/apidocs/4.0.0/org/apache/ctakes/typesystem/type/refsem/OntologyConcept.html) is used to store information related to medical ontologies (codes, coding schemes, etc.)
 - **Cas**: A java class that serves as a container for storing UIMA types
@@ -208,13 +208,128 @@ In this example, we will walk through the full process of creating an NLP pipeli
   - Click on the latest stable version
   - Copy and paste the maven XML into the <dependencies> section of pom.xml
   - Set the dependency scope to provided
-Your pom should now look something like this
+Your pom should now look something like this. Note that we have a few extra plugins and dependencies in our final pom that we will need later.
+These will be explained later. You can choose to exclude them for now if you wish.
 <details>
 <summary>pom.xml</summary>
 <p>
 
 ```xml
-TODO
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>org.example</groupId>
+    <artifactId>ctakes-example</artifactId>
+    <version>1.0-SNAPSHOT</version>
+    <properties>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    </properties>
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <configuration>
+                    <source>8</source>
+                    <target>8</target>
+                </configuration>
+            </plugin>
+
+            <!-- jcasgen -->
+            <plugin>
+                <groupId>org.apache.uima</groupId>
+                <artifactId>jcasgen-maven-plugin</artifactId>
+                <version>2.9.0</version>  <!-- change this to the latest version -->
+                <executions>
+                    <execution>
+                        <goals><goal>generate</goal></goals>  <!-- this is the only goal -->
+                        <!-- runs in phase process-resources by default -->
+                        <configuration>
+
+                            <!-- REQUIRED -->
+                            <typeSystemIncludes>
+                                <!-- one or more ant-like file patterns
+                                     identifying top level descriptors -->
+                                <typeSystemInclude>src/main/resources/tutorial/TypeSystem.xml
+                                </typeSystemInclude>
+                            </typeSystemIncludes>
+
+                            <!-- OPTIONAL -->
+                            <!-- a sequence of ant-like file patterns
+                                 to exclude from the above include list -->
+                            <typeSystemExcludes>
+                            </typeSystemExcludes>
+
+                            <!-- OPTIONAL -->
+                            <!-- where the generated files go -->
+                            <!-- default value:
+                                 ${project.build.directory}/generated-sources/jcasgen" -->
+                            <outputDirectory>
+                            </outputDirectory>
+
+                            <!-- true or false, default = false -->
+                            <!-- if true, then although the complete merged type system
+                                 will be created internally, only those types whose
+                                 definition is contained within this maven project will be
+                                 generated.  The others will be presumed to be
+                                 available via other projects. -->
+                            <!-- OPTIONAL -->
+                            <limitToProject>false</limitToProject>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+
+            <!-- Package all jars together -->
+            <plugin>
+                <artifactId>maven-assembly-plugin</artifactId>
+                <version>3.3.0</version>
+                <configuration>
+                    <descriptorRefs>
+                        <descriptorRef>jar-with-dependencies</descriptorRef>
+                    </descriptorRefs>
+                </configuration>
+                <executions>
+                    <execution>
+                        <id>make-assembly</id> <!-- this is used for inheritance merges -->
+                        <phase>package</phase> <!-- bind to the packaging phase -->
+                        <goals>
+                            <goal>single</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+
+    <dependencies>
+        <!-- CTAKES -->
+        <dependency>
+            <groupId>org.apache.ctakes</groupId>
+            <artifactId>ctakes-core</artifactId>
+            <version>4.0.0.1</version>
+            <!-- Exclude dependency from jar-with-dependencies since CTAKES_HOME/lib already has this -->
+            <scope>provided</scope>
+        </dependency>
+        <!-- UIMA FIT -->
+        <dependency>
+            <groupId>org.apache.uima</groupId>
+            <artifactId>uimafit-core</artifactId>
+            <version>2.5.0</version>
+            <!-- Exclude dependency from jar-with-dependencies since CTAKES_HOME/lib already has this -->
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.opencsv</groupId>
+            <artifactId>opencsv</artifactId>
+            <version>5.3</version>
+        </dependency>
+    </dependencies>
+
+</project>
 ```
 </p>
 </details>
@@ -259,10 +374,16 @@ for each patient. This is not required, but I decided to do it this way just to 
 write the annotations for each note to an output directory, 'annotations' in this structure. It will have the same structure as the notes directory,
 but will have xmi files rather than txt files that contain the annotations in an xmi format. 
 
-For our example, lets just do one patient with one note to keep things simple. This will be our sample note for patient-1:
+For our example, lets just do two patients with one note each to keep things simple. Let's create our notes using the above convention in
+ctakes-example/references/default-clinical-pipeline. 
 
+**note-1.txt for patient 1**:
 ```
 The patient says they took 325 mg aspirin for knee pain.
+```
+**note-1.txt for patient 2**:
+```
+Patient is doing fine but probably taking too many fictional drugs. Cholesterol is acceptable. Heartrate is elevated.
 ```
 
 ### Add Log4j Logging (optional)
@@ -292,8 +413,12 @@ Now let's create a DefaultClinicalPipelineMain.java class to serve as your entry
 **Note**: You must have set the classpath in intellij to the rest of cTAKES in order for you to be able to run
 this from intellij, as mentioned above. 
 - right-click on src/main/java -> New -> package and call it "tutorial"
-- right-click on the tutorial package -> New -> Java class and call it "Main"
+- right-click on the tutorial package -> New -> Java class and call it "DefaultClinicalPipelineMain"
 - Copy the following content:
+
+<details>
+<summary>DefaultClinicalPipelineMain.java</summary>
+<p>
 
 ```java
 package tutorial;
@@ -301,21 +426,25 @@ package tutorial;
 import org.apache.ctakes.core.config.ConfigParameterConstants;
 import org.apache.ctakes.core.pipeline.PipelineBuilder;
 import org.apache.ctakes.core.pipeline.PiperFileReader;
+import org.apache.ctakes.dictionary.lookup2.util.UmlsUserApprover;
 
-public class Main {
-    public static final String PIPER_FILE = "C:/<path-to-ctakes_home>/resources/org/apache/ctakes/clinical/pipeline/DefaultFastPipeline.piper";
-    public static final String INPUT_DIR = "C:/path/to/input/dir/";
-    public static final String OUTPUT_DIR = "C:/path/to/output/dir/";
-    public static final String UMLS_KEY = "<umls-key>";
+public class DefaultClinicalPipelineMain {
+    // CHANGE THESE VALUES FOR YOUR ENVIRONMENT!!!
+    public static final String PIPER_FILE = "C:/root/vdt/icapa/nlp/apache-ctakes-4.0.0/resources/org/apache/ctakes/clinical/pipeline/DefaultFastPipeline.piper";
+    public static final String INPUT_DIR = "references/default-clinical-pipeline/notes/";
+    public static final String OUTPUT_DIR = "references/default-clinical-pipeline/annotations/";
+    public static final String UMLS_KEY = Util.getProperty("umls.key");
 
     public static void main(String[] args) throws Exception {
         PiperFileReader piperReader = new PiperFileReader();
         PipelineBuilder builder = piperReader.getBuilder();
 
-        // Set the CLI parameters
-        builder.set("umlsKey", UMLS_KEY);
+        // Set the parameters. You could alternatively set these in the piper file using the "set" command.
+        builder.set(UmlsUserApprover.KEY_PARAM, UMLS_KEY);
         builder.set(ConfigParameterConstants.PARAM_INPUTDIR, INPUT_DIR);
-        builder.set(ConfigParameterConstants.PARAM_PIPER, PIPER_FILE);
+        builder.set(ConfigParameterConstants.PARAM_OUTPUTDIR, OUTPUT_DIR);
+        // Optional: Use a custom dictionary that you created using CTAKES_HOME/bin/runDictionaryCreator
+        //builder.set(ConfigParameterConstants.PARAM_LOOKUP_XML, "path/to/lookup/xml");
 
         // Add the default CR and CC
         builder.readFiles(INPUT_DIR);
@@ -328,6 +457,8 @@ public class Main {
     }
 }
 ```
+</p>
+</details>
 Now you should be able to right-click your Main.java file and select "Run" or "Debug" if you want to step through it. This will run the default clinical pipeline
 on your notes right from intellij using the notes from INPUT_DIR and writing the output to OUTPUT_DIR. 
 
@@ -350,14 +481,19 @@ So you could remove the calles to set() (except the the one where you set the PA
 ```
 set umlsKey=<umls-key>
 set InputDirectory=<input-directory>
-set LookupXml=path/to/lookup/xml
+set LookupXml=org/apache/ctakes/dictionary/lookup/fast/my-custom-lookup.xml
 ```
 I have chosen not to do this in this case to avoid altering the piper file that came with cTAKES and for demonstration purposes. If you were
 using one of the CTAKES_HOME/bin binaries like runClinicalPipeline or runPiperFile, you could alternatively specify the key using the --key
 option.
 
+### Interpreting XMI Output from the Default Clinical Pipeline
+Let's look at the output file for note for patient 1. This should be located in ctakes-example/references/default-clinical-pipeline/annotations/patient-1/note-1.txt.xmi
+It should look something like this:
+<details>
+<summary>note-1.txt.xmi for patient 1</summary>
+<p>
 
-Let's look at the output file. It should look something like this:
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
 <xmi:XMI xmlns:xmi="http://www.omg.org/XMI" xmlns:util="http:///org/apache/ctakes/typesystem/type/util.ecore" xmlns:tcas="http:///uima/tcas.ecore" xmlns:cas="http:///uima/cas.ecore" xmlns:type10="http:///org/cleartk/syntax/constituent/type.ecore" xmlns:ne="http:///org/cleartk/type/ne.ecore" xmlns:textsem="http:///org/apache/ctakes/typesystem/type/textsem.ecore" xmlns:types2="http:///org/apache/ctakes/assertion/zoner/types.ecore" xmlns:type6="http:///org/apache/ctakes/smokingstatus/i2b2/type.ecore" xmlns:refsem="http:///org/apache/ctakes/typesystem/type/refsem.ecore" xmlns:type11="http:///org/cleartk/syntax/dependency/type.ecore" xmlns:type="http:///de/tudarmstadt/ukp/dkpro/core/api/metadata/type.ecore" xmlns:type14="http:///org/cleartk/util/type.ecore" xmlns:assertion="http:///org/apache/ctakes/typesystem/type/temporary/assertion.ecore" xmlns:type8="http:///org/cleartk/score/type.ecore" xmlns:syntax="http:///org/apache/ctakes/typesystem/type/syntax.ecore" xmlns:type9="http:///org/cleartk/srl/type.ecore" xmlns:type2="http:///org/apache/ctakes/constituency/parser/uima/type.ecore" xmlns:types="http:///org/apache/ctakes/assertion/medfacts/types.ecore" xmlns:type7="http:///org/apache/ctakes/smokingstatus/type.ecore" xmlns:relation="http:///org/apache/ctakes/typesystem/type/relation.ecore" xmlns:type12="http:///org/cleartk/timeml/type.ecore" xmlns:type5="http:///org/apache/ctakes/sideeffect/type.ecore" xmlns:type15="http:///org/cleartk/ne/type.ecore" xmlns:type13="http:///org/cleartk/token/type.ecore" xmlns:structured="http:///org/apache/ctakes/typesystem/type/structured.ecore" xmlns:textspan="http:///org/apache/ctakes/typesystem/type/textspan.ecore" xmlns:libsvm="http:///org/apache/ctakes/smokingstatus/type/libsvm.ecore" xmlns:type3="http:///org/apache/ctakes/coreference/type.ecore" xmlns:type4="http:///org/apache/ctakes/drugner/type.ecore" xmi:version="2.0">
@@ -443,9 +579,14 @@ Let's look at the output file. It should look something like this:
   <cas:View sofa="1" members="8 13 15 17 19 25 31 43 55 67 79 100 112 124 136 148 91 160 168 186 191 196 201 206 211 216 221 294 337 380 423 464 485 499 513 527 541 555 569 583 597 611 625 639 653 667 674 681 687 693 699 705 711 717 727 737 747 770 780 757 760 763 766 790 793"/>
 </xmi:XMI>
 ```
+</p>
+</details>
+
 That is not very helpful but let's try to understand what just happened. Let's walk through the full pipeline. Here is a visual showing
 the full pipeline defined by DefaultFastPipeline.piper:
 ![](images/default-fast-pipeline.png)
+
+#### Review of UIMA Pipelines
 
 Recall that we added the FileTreeReader CR to the beginning of the pipeline programatically. We also added the FileTreeXmiWriter CC to the end of
 the pipeline programitically. In between are a series of Analysis Engines (AEs) that are added with the 'add' keyword. In short, our pipeline looks 
@@ -475,19 +616,22 @@ So, in our case, The FileTreeReader CR sets the document text in the CAS, the su
 CAS to an XMI string and writes it to a file. So the XMI file above represents the state of the CAS after the note has been fully processed by
 the UIMA components in the default clinical pipeline.
 
+#### The TypeSystem Types in the XMI Tags
 By examining the XMI, we can see the types that were added to the CAS. Each tag represents one of the types defined in the cTAKES 
 **type system** (the type system is part of the UIMA framework and cTAKES simply is one implementation of it), which you can find in
 ```
 CTAKES_HOME\resources\org\apache\ctakes\typesystem\types\TypeSystem.xml
 ```
-Each type added to the CAS MUST be in this file. This file defines the types and the corresponding java classes are in one of the cTAKES
+Each type added to the CAS MUST be in this file or some other TypeSystem.xml file(s) that get merged with it (we will go over how to do that later).
+But most of the cTAKES types are in the above TypeSystem.xml file.
+TypeSystem files define the types and the corresponding java classes that are implemented in one of the cTAKES
 jars. You can usually just google the name of the java class representing the type to find a definition of it and its attributes. If not,
 you can look in the TypeSystem.xml file or you may need to dig through the source code. A few notes about the type system:
 - ALL types implement [**FeatureStructure**](https://uima.apache.org/d/uimaj-current/apidocs/org/apache/uima/cas/FeatureStructure.html), 
 including [**TOP**](https://uima.apache.org/d/uimaj-current/apidocs/org/apache/uima/jcas/cas/TOP.html), which all types in (at least in cTAKES) extend. 
 The important thing to understand is that all types are FeatureStructures. 
 - Generally, all properties of a type are one of the following:
-  - a primitive such as an Integer, Float, or String
+  - a UIMA primitive type such as an uima.cas.Integer, uima.cas.Float, or uima.cas.String
   - a FeatureStructure
   - an [FSArray](https://uima.apache.org/d/uimaj-current/apidocs/org/apache/uima/jcas/cas/FSArray.html) of one of the above
 
@@ -520,6 +664,7 @@ Also, notice how there is cas:Sofa element. While most tags represent a type fro
 stands for **Subject of Analysis**. In our case, the SOFA is the text document. There is an attribute on this element called the sofaString, which
 contains the document text, probably set by the CR.
 
+#### Visualizing XMIs with the Annotation Viewer
 You might be wondering what you do now with this XMI file. Well, you should be able to gain some knowledge of it now that you understand the
 basics of how to read it. Also, you can develop other applications to parse it out for a more user-friendly experience. UIMA actually has
 such an application called the annotation viewer. Here is how you do that:
@@ -544,25 +689,30 @@ single file where each document is a line in the file.
 
 We will start by creating a new file called CRMain.java in the same manner as before. Copy this into that file:
 
+<details>
+<summary>CRMain.java</summary>
+<p>
+
 ```java
 package tutorial;
 
-import org.apache.ctakes.core.config.ConfigParameterConstants;
 import org.apache.ctakes.core.pipeline.PipelineBuilder;
 import org.apache.ctakes.core.pipeline.PiperFileReader;
+import org.apache.ctakes.dictionary.lookup2.util.UmlsUserApprover;
 
 public class CRMain {
-    public static final String PIPER_FILE = "C:/path/to/piper/file";
-    public static final String OUTPUT_DIR = "C:/path/to/output/dir";
-    public static final String UMLS_KEY = "<umls-key>";
+    // CHANGE THESE VALUE TO MATCH YOUR ENVIRONMENT!!!
+    public static final String PIPER_FILE = "references/cr/cr.piper";
+    public static final String UMLS_KEY = Util.getProperty("umls.key");
 
     public static void main(String[] args) throws Exception {
         PiperFileReader piperReader = new PiperFileReader();
         PipelineBuilder builder = piperReader.getBuilder();
 
-        // Set the CLI parameters
-        builder.set("umlsKey", UMLS_KEY);
-        builder.set(ConfigParameterConstants.PARAM_PIPER, PIPER_FILE);
+        // Set the parameters. You could alternatively set these in the piper file using the "set" command.
+        builder.set(UmlsUserApprover.KEY_PARAM, UMLS_KEY);
+        // Optional: Use a custom dictionary that you created using CTAKES_HOME/bin/runDictionaryCreator
+        //builder.set(ConfigParameterConstants.PARAM_LOOKUP_XML, "path/to/lookup/xml");
 
         // Load the piper file line by line
         piperReader.loadPipelineFile(PIPER_FILE);
@@ -571,6 +721,8 @@ public class CRMain {
     }
 }
 ```
+</p>
+</details>
 
 Note that we remove the INPUT_DIR and the portion of the code that added the CR. We will be defining our own CR and setting its
 parameters within the piper file instead. We will do the same for the xmi writer.
@@ -1072,10 +1224,16 @@ namely OpenCSV.
 Now that you have your custom components and dependencies in CTAKES_HOME/lib, you are ready to run them with the cTAKES binaries
 rather than from a main() method. 
 
-Before you do this, you may need to replace any relative paths in your piper file with absolute paths since it may
+Before you do this, you may need to replace any relative paths in your piper file with absolute paths or paths relative
+to CTAKES_HOME, which will be your current working directory.
 
 Open up a command prompt and navigate (cd) to CTAKES_HOME. With CTAKES_HOME as your current working directory, execute
 ```
 bin\runPiperFile.bat --key <umls-key> -p C:\path\to\piper\file
 ```
-This will run your piper file just as you did before from main(). 
+This will run your piper file just as you did before from main(). Note that we are using the --key parameter to specity your
+umls key. You could also have done this in your piper file if you wanted by adding
+```
+set umlsKey=<umls-keys>
+```
+to your piper file.
