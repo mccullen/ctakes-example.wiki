@@ -333,6 +333,7 @@ These will be explained later. You can choose to exclude them for now if you wis
 ```
 </p>
 </details>
+
 - Add the rest of cTAKES to your classpath in intellij. Even though we will not be using it in the code, we will
 need to add it to our classpath if we want to run ctakes from intellij, which is nice for stepping through the code and debugging. However, this is not strictly necessary if you just want to run cTAKES via runPiperFile.bat. 
   - Right-click the project name "simple-example" -> Open Module Settings -> click on the "+" button -> Jars or directories
