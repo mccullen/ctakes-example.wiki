@@ -685,8 +685,20 @@ and the subsequent AEs add types to it and the CC serializes it somewhere.
 
 ## Create a CR
 Now we will add our own custom CR to the pipeline rather than use one provided by cTAKES. Let's create a CR that reads in documents from a 
-single file where each document is a line in the file. 
+single file where each document is a line in the file. So let's create a cr directory to work with under ctakes-example/references/. 
+Inside cr, create a document called documents.txt, which will contain our documents, one per line. Paste in the following content
+<details>
+<summary>documents.txt</summary>
+<p>
 
+```
+The patient says they took 325 mg aspirin for knee pain.
+The patient has traumatic brain injury and has been experiencing loss of consciousness.
+```
+</p>
+</details>
+
+### Create a CR Main File
 We will start by creating a new file called CRMain.java in the same manner as before. Copy this into that file:
 
 <details>
@@ -726,19 +738,29 @@ public class CRMain {
 
 Note that we remove the INPUT_DIR and the portion of the code that added the CR. We will be defining our own CR and setting its
 parameters within the piper file instead. We will do the same for the xmi writer.
-Let's do that now. We will use our own CR as the reader, load the default clinical
-pipeline piper file, and then specify the FileXmiWriter within the piper file this time.
+Let's do that now. 
+
+### Create a Piper File that uses our Custom CR
+We will use our own CR as the reader, load the default clinical
+pipeline piper file, and then specify the FileXmiWriter within the piper file this time. Put this file in ctakes-example/references/cr/
+<details>
+<summary>cr.piper</summary>
+<p>
+
 ```
 // Our custom CR
-add tutorial.LineReader InputFile=C:/root/vdt/icapa/nlp/ctakes-example-repos/ctakes-example/references/cr/documents.txt
+reader tutorial.LineReader InputFile=references/cr/documents.txt
 
 // Default Clinical Pipeline
 load ./resources/org/apache/ctakes/clinical/pipeline/DefaultFastPipeline.piper
 
 // FileTreeXmiWriter provided by cTAKES
-add org.apache.ctakes.core.cc.FileTreeXmiWriter OutputDirectory=C:/root/vdt/icapa/nlp/ctakes-example-repos/ctakes-example/references/cr/annotations
+add org.apache.ctakes.core.cc.FileTreeXmiWriter OutputDirectory=references/cr/annotations
 ```
+</p>
+</details>
 
+### Create The Line Reader CR
 We have not created our LineReader CR yet so let's do that. Create a LineReader.java file in the tutorial package and
 paste in the code from the LineReader.java file in the source code.
 <details>
@@ -908,13 +930,28 @@ Check the comments and code for a detailed description of everything. To summara
 Now you should be able to run this program and have the output show up in the OutputDirectory defined in the piper file
 on the FileTreeXmiWriter CC provided by cTAKES. The file names should be <document-id>.xmi
 
-
 ## Create an AE
 Now we will create our own AE to process our notes. Specificially, we will create a RegexAnnotator that finds
 patterns for a given regular expression in the text. While we are at it, we will create a new type for our
 annotator to add to the CAS, thereby extending the cTAKES type system. 
 
-### Create a Piper File and a Main With Our Custom AE
+So let's create an ae directory to work with under
+ctakes-example/references/ae. Let's put a copy of documents.txt from the CR tutorial in there.
+
+<details>
+<summary>documents.txt</summary>
+<p>
+
+```
+The patient says they took 325 mg aspirin for knee pain.
+The patient has traumatic brain injury and has been experiencing loss of consciousness.
+```
+</p>
+</details>
+
+### Create a Piper File for our Custom AE
+Let's create our piper file in our new ae directory. 
+
 Our pipeline will be as follows:
 - LineReader CR reads in documents
 - DefaultClinicalPipeline AEs process document, adding Types to the CAS
@@ -923,42 +960,80 @@ Our pipeline will be as follows:
   - adding the Text type to the CAS for each mention that is found
 - FileTreeXmiWriter CC writes output to our OutputDirectory
 
+Copy these contents into ae.piper
 <details>
 <summary>ae.piper</summary>
 <p>
 
 ```
 // Our custom CR
-reader tutorial.LineReader InputFile=C:/root/vdt/icapa/nlp/ctakes-example-repos/ctakes-example/references/cr/documents.txt
+reader tutorial.LineReader InputFile=references/cr/documents.txt
 
 // Default Clinical Pipeline
 load ./resources/org/apache/ctakes/clinical/pipeline/DefaultFastPipeline.piper
 
+// Our custom AE
 add tutorial.RegexAnnotator Regex="trauma|loss of consciousness"
 
 // FileTreeXmiWriter provided by cTAKES
-add org.apache.ctakes.core.cc.FileTreeXmiWriter OutputDirectory=C:/root/vdt/icapa/nlp/ctakes-example-repos/ctakes-example/references/ae/annotations
+add org.apache.ctakes.core.cc.FileTreeXmiWriter OutputDirectory=references/ae/annotations
 ```
 </p>
 </details>
 
+### Create a Main file for our custom AE
 Now let's create an AEMain.java file. This is the same as CRMain.java except we are using a different
 PIPER_FILE.
 
-```java
-TODO
-```
+<details>
+<summary>AEMain.java</summary>
+<p>
 
-### Create a new Type
+```java
+package tutorial;
+
+import org.apache.ctakes.core.pipeline.PipelineBuilder;
+import org.apache.ctakes.core.pipeline.PiperFileReader;
+import org.apache.ctakes.dictionary.lookup2.util.UmlsUserApprover;
+
+public class AEMain {
+    // CHANGE THESE VALUE TO MATCH YOUR ENVIRONMENT!!!
+    public static final String PIPER_FILE = "references/ae/ae.piper";
+    public static final String UMLS_KEY = Util.getProperty("umls.key");
+
+    public static void main(String[] args) throws Exception {
+        PiperFileReader piperReader = new PiperFileReader();
+        PipelineBuilder builder = piperReader.getBuilder();
+
+        // Set the parameters. You could alternatively set these in the piper file using the "set" command.
+        builder.set(UmlsUserApprover.KEY_PARAM, UMLS_KEY);
+        // Optional: Use a custom dictionary that you created using CTAKES_HOME/bin/runDictionaryCreator
+        //builder.set(ConfigParameterConstants.PARAM_LOOKUP_XML, "path/to/lookup/xml");
+
+        // Load the piper file line by line
+        piperReader.loadPipelineFile(PIPER_FILE);
+
+        builder.run();
+    }
+}
+```
+</p>
+</details>
+
+### Create a New UIMA Type For our AE
 Now, let's create a new type for our AE to add to the CAS. Note that we could just use types provided by
 cTAKES in its TypeSystem.xml files, however, for illustration purposes, we will create our own.
 
 We do not want to mess with the cTAKES TypeSystem.xml files. Rather, we want to create our own
 type system and merge it with the cTAKES type system. 
 
-First, we will create our own TypeSystem.xml file and define our Text type. Go into src/main/resources and 
+First, we will create our own TypeSystem.xml file and define our Text type. Go into ctakes-example/src/main/resources and 
 create a "tutorial" directory. Create a new TypeSystem.xml file in the new directory. We will define our
 type here using xml. For simplicity, we only define one type (the Text type), but you could define more.
+
+<details>
+<summary>TypeSystem.xml</summary>
+<p>
 
 ```xml
 <typeSystemDescription xmlns="http://uima.apache.org/resourceSpecifier">
@@ -987,6 +1062,9 @@ type here using xml. For simplicity, we only define one type (the Text type), bu
     </types>
 </typeSystemDescription>
 ```
+</p>
+</details>
+
 Notice that our supertypeName is uima.tcas.Annotation. Thus, our Text class will inherit the properties of that
 class (namely, the begin and end properties). We have also added a text feature to store the text of the annotation 
 and a size property to store the length of the text. Note that the data types are uima.cas.Integer and
@@ -1003,6 +1081,7 @@ classpath*:tutorial/TypeSystem.xml
 Notice how the path matches the path to our TypeSystem.xml file relative to the resources directory
 
 We are going to use the jcasgen maven plugin to generate this type for us. You do not want to do it yourself.
+If you have not done so already, add this plugin to your pom.xml.
 ```xml
 <plugin>
   <groupId>org.apache.uima</groupId>
@@ -1056,11 +1135,83 @@ the implementation of these classes. But now that they are generated, our UIMA
 components can make use of them. Whenever you need jcasgen to regenerate your types, I recommend first cleaning and then
 packaging. It is a bit finicky.
 
-### Create the RegexAnnotator
-Now we are ready to use this type with our annotator. Let's create our RegexAnnotator class:
+### Create the RegexAnnotator AE
+Now we are ready to use this type with our annotator. Let's create our RegexAnnotator class as below
+<details>
+<summary>RegexAnnotator.java</summary>
+<p>
+
 ```java
-TODO
+package tutorial;
+
+import org.apache.log4j.Logger;
+import org.apache.uima.UimaContext;
+import org.apache.uima.fit.component.JCasAnnotator_ImplBase;
+import org.apache.uima.fit.descriptor.ConfigurationParameter;
+import org.apache.uima.jcas.JCas;
+import org.apache.uima.resource.ResourceInitializationException;
+import tutorial.types.Text;
+
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * This is a an analysis engine so we are extending JCasAnnotator_ImplBase
+ * */
+public class RegexAnnotator extends JCasAnnotator_ImplBase {
+    public static final Logger LOGGER = Logger.getLogger(RegexAnnotator.class.getName());
+
+    public static final String PARAM_REGEX = "Regex";
+    @ConfigurationParameter(
+        name = PARAM_REGEX,
+        description = "The regular expression pattern to match",
+        mandatory = true,
+        defaultValue = ""
+    )
+    private String _regex;
+
+    private Pattern _pattern;
+
+    @Override
+    public void initialize(UimaContext context) throws ResourceInitializationException {
+        super.initialize(context);
+        LOGGER.info("Initializing AE with Regex=" + _regex);
+        _pattern = Pattern.compile(_regex);
+    }
+
+    @Override
+    public void process(JCas jCas) {
+        LOGGER.info("Processing");
+
+        Matcher matcher = _pattern.matcher(jCas.getDocumentText());
+        while (matcher.find()) {
+            LOGGER.info("Found match. Adding Text type to CAS");
+
+            // Create type
+            Text text = new Text(jCas);
+
+            // Set properties
+            text.setBegin(matcher.start());
+            text.setEnd(matcher.end());
+            text.setSize(matcher.end() - matcher.start());
+            String subStr = jCas.getDocumentText().substring(matcher.start(), matcher.end());
+            text.setText(subStr);
+
+            // Add to CAS index
+            text.addToIndexes();
+        }
+    }
+
+    @Override
+    public void destroy() {
+        super.destroy();
+        LOGGER.info("Destroying");
+    }
+}
 ```
+</p>
+</details>
+
 You will notice that this is very similar to our CR implementation, except we are extending a 
 different base class so are implementing different methods. The most important things to note are
 - An AE should extend JCasAnnotator_ImplBase
@@ -1074,15 +1225,8 @@ different base class so are implementing different methods. The most important t
   documents left to process. You should clean up resources here (close streams and connections, etc.)
   if necessary. 
 
-### Run the Pipeline
-We should now be able to run our piperline. Let's do that on the following InputFile, which we will call
-documents.txt. Recall that our LineReader considers each line a separate document. Make sure the 
-InputFile configuration parameter is set to the location of documents.txt!
-```
-The patient says they took 325 mg aspirin for knee pain.
-The patient has traumatic brain injury and has been experiencing loss of consciousness.
-```
-Run AEMain and you should see the output in the OUTPUT_DIR that you specified in AEMain. 
+### Run our AE Pipeline
+We should now be able to run our piperline. Run AEMain and you should see the output in the OUTPUT_DIR that you specified in AEMain. 
 Have a look at 2.xmi (the annotations for the second document). You should be able to find these elements
 ```xml
 <types3:Text xmi:id="854" sofa="1" begin="16" end="22" text="trauma" size="6"/>
@@ -1112,10 +1256,8 @@ OntologyConcept types (in our case, they are UmlsConcepts that inherit from Onto
 <refsem:UmlsConcept xmi:id="266" codingScheme="SNOMEDCT_US" code="387458008" score="0.0" disambiguated="false" cui="C0004057" tui="T121" preferredText="Aspirin"/>
 <refsem:UmlsConcept xmi:id="236" codingScheme="SNOMEDCT_US" code="387458008" score="0.0" disambiguated="false" cui="C0004057" tui="T109" preferredText="Aspirin"/>
 ```
-So let's say that we want our output to CSV of all UmlsConcepts within all MedicationMentions. In this case, our output would look something like
+So let's say that we want our output CSV to contain of all UmlsConcepts within all MedicationMentions. In this case, our output would look something like
 ```
-TODO
-medication_mention_address,begin,end,umls_concept_address,coding_scheme_code,cui,tui,preferredText
 medication_mention_address,begin,end,umls_concept_address,coding_scheme_code,cui,tui,preferredText
 294,34,41,256,RXNORM,1191,C0004057,T121,Aspirin
 294,34,41,226,RXNORM,1191,C0004057,T109,Aspirin
@@ -1128,23 +1270,69 @@ There are six rows because there are six UmlsConcepts. The medication_mention_ad
 they will be the same for each UmlsConcept because they are all inherited from the same MedicationMention. If we had more MedicationMentions, then UmlsConcepts
 from different MedicationMentions would have different values for those properties. The rest of the properties come from UmlsConcept. 
 
-Now that we have our desired output clearly defined, let's define our piper file.
+Now that we have our desired output clearly defined, let's define our piper file. As usual, create a cc directory under ctakes-example/references
 
-### Create a Piper File and a Main With Our Custom CC
+### Create a Piper File for our Custom CC
 Our pipeline will read in the notes using the FileTreeReader, send them through the default clinical pipeline, and then write the medication mentions
 using our custom CC. So, our piper file will look like this
+<details>
+<summary>cc.piper</summary>
+<p>
+
 ```
-TODO
+// FileTreeReader provided by cTAKES
+reader org.apache.ctakes.core.cr.FileTreeReader InputDirectory=references/cc/notes
+// Default Clinical Pipeline
+load ./resources/org/apache/ctakes/clinical/pipeline/DefaultFastPipeline.piper
+// Our custom CC
+add tutorial.MedicationMentionWriter OutputFile=references/cc/medication-mentions.csv
 ```
+</p>
+</details>
+
 Note that we added the FileTreeReader in the piper file rather than hard coding it in the main(). Thus, our CCMain.java file can remain the same
-as our AE and CR Main with just the updated paths
+as our AE and CR Main with just the updated paths.
+
+### Create a Main for our MedicationMentionWriter CC
+Create a new CCMain java class and copy the following content into it. 
+<details>
+<summary>CCMain.java</summary>
+<p>
+
 ```java
-TODO
+package tutorial;
+
+import org.apache.ctakes.core.pipeline.PipelineBuilder;
+import org.apache.ctakes.core.pipeline.PiperFileReader;
+import org.apache.ctakes.dictionary.lookup2.util.UmlsUserApprover;
+
+public class CCMain {
+    // CHANGE THESE VALUE TO MATCH YOUR ENVIRONMENT!!!
+    public static final String PIPER_FILE = "references/cc/cc.piper";
+    public static final String UMLS_KEY = Util.getProperty("umls.key");
+
+    public static void main(String[] args) throws Exception {
+        PiperFileReader piperReader = new PiperFileReader();
+        PipelineBuilder builder = piperReader.getBuilder();
+
+        // Set the parameters. You could alternatively set these in the piper file using the "set" command.
+        builder.set(UmlsUserApprover.KEY_PARAM, UMLS_KEY);
+        // Optional: Use a custom dictionary that you created using CTAKES_HOME/bin/runDictionaryCreator
+        //builder.set(ConfigParameterConstants.PARAM_LOOKUP_XML, "path/to/lookup/xml");
+
+        // Load the piper file line by line
+        piperReader.loadPipelineFile(PIPER_FILE);
+
+        builder.run();
+    }
+}
 ```
+</p>
+</details>
 
 ### Import Third Party Library
-We are going to make use of a third party library to write our CSV. Add this dependency to your pom.xml and refresh your maven dependencies.
-
+We are going to make use of a third party library to write our CSV. Add this dependency to your pom.xml if you have not done so already
+and refresh your maven dependencies.
 ```
 <dependency>
     <groupId>com.opencsv</groupId>
@@ -1155,9 +1343,160 @@ We are going to make use of a third party library to write our CSV. Add this dep
 
 ### Create the MedicationMentionWriter
 Now we need to create our CC that will use Open CSV. Create a new class called MedicationMentionWriter and copy the following content
+<details>
+<summary>MedicationMentionWriter.java</summary>
+<p>
+
 ```java
-TODO
+package tutorial;
+
+import com.opencsv.CSVWriterBuilder;
+import com.opencsv.ICSVWriter;
+import org.apache.ctakes.typesystem.type.refsem.UmlsConcept;
+import org.apache.ctakes.typesystem.type.textsem.MedicationMention;
+import org.apache.log4j.Logger;
+import org.apache.uima.UimaContext;
+import org.apache.uima.cas.FeatureStructure;
+import org.apache.uima.fit.component.JCasConsumer_ImplBase;
+import org.apache.uima.fit.descriptor.ConfigurationParameter;
+import org.apache.uima.fit.util.JCasUtil;
+import org.apache.uima.jcas.JCas;
+import org.apache.uima.jcas.cas.FSArray;
+import org.apache.uima.resource.ResourceInitializationException;
+
+import java.io.File;
+import java.io.FileWriter;
+import java.io.IOException;
+import java.util.Arrays;
+import java.util.Collection;
+
+public class MedicationMentionWriter extends JCasConsumer_ImplBase {
+    public static final Logger LOGGER = Logger.getLogger(MedicationMentionWriter.class.getName());
+
+    public static final String PARAM_OUTPUT_FILE = "OutputFile";
+    @ConfigurationParameter(
+        name = PARAM_OUTPUT_FILE,
+        description = "The path to the file to write the output to",
+        mandatory = true,
+        defaultValue = ""
+    )
+    private String _outputFile;
+
+    public static final String PARAM_DOUBLE_QUOTES = "DoubleQuotes";
+    @ConfigurationParameter(
+        name = PARAM_DOUBLE_QUOTES,
+        description = "Wheather we want the attributes to be wrapped in double quotes. For example, " +
+        "do you want your row to be like \"123\",\"RXNORM\" or 123,RXNORM",
+        mandatory = false,
+        defaultValue = "false"
+    )
+    private boolean _doubleQuotes;
+
+    private ICSVWriter _writer;
+    private String[] _headers = {
+        "medication_mention_address",
+        "begin",
+        "end",
+        "umls_concept_address",
+        "coding_scheme_code",
+        "cui",
+        "tui",
+        "preferredText"
+    };
+
+    @Override
+    public void initialize(UimaContext context) throws ResourceInitializationException {
+        super.initialize(context);
+        LOGGER.info("Initializing CC with OutputFile=" + _outputFile);
+        setWriter();
+        // Write the header row
+        _writer.writeNext(_headers, _doubleQuotes);
+    }
+
+    private void setWriter() {
+        try {
+            File file = new File(_outputFile);
+            // Set append to false so that, if the file exists, we will override it rather than append to it.
+            boolean append = false;
+            FileWriter fileWriter = new FileWriter(file, append);
+            _writer = new CSVWriterBuilder(fileWriter).withSeparator(',').build();
+        } catch (IOException e) {
+            LOGGER.error("Error creating csv writer with OutputFile=" + _outputFile, e);
+        }
+    }
+
+    @Override
+    public void process(JCas jCas) {
+        LOGGER.info("Processing");
+
+        // Get all MedicationMentions that have been put in the jCas by previous UIMA components
+        Collection<MedicationMention> medicationMentions = JCasUtil.select(jCas, MedicationMention.class);
+
+        // Add all UmlsConcepts from within each MedicationMention to the CSV file
+        medicationMentions.forEach(medicationMention -> {
+            // Get properties off the medication mention
+            int medicationMentionAddress = medicationMention.getAddress();
+            int begin = medicationMention.getBegin();
+            int end = medicationMention.getEnd();
+
+            // Now we are going to get all the OntologyConcepts referenced by this MedicationMention
+            FSArray ontologyConceptArr = medicationMention.getOntologyConceptArr();
+
+            if (ontologyConceptArr != null) {
+                // We have found some ontology concepts, so check to ensure they are UmlsConcepts and write them to
+                // the CSV file
+
+                // Convert the FSArray to an array of FeatureStructures so you can iterate over them
+                FeatureStructure[] ontologyConceptFeatureStructures = ontologyConceptArr.toArray();
+                Arrays.stream(ontologyConceptFeatureStructures).forEach(ontologyConceptFeatureStructure -> {
+                    if (ontologyConceptFeatureStructure instanceof UmlsConcept) {
+                        // This feature structure is a UmlsConcept, so cast it to one and extract its features
+                        UmlsConcept umlsConcept = (UmlsConcept)ontologyConceptFeatureStructure;
+                        int umlsConceptAddress = umlsConcept.getAddress();
+                        String codingScheme = umlsConcept.getCodingScheme();
+                        String code = umlsConcept.getCode();
+                        String cui = umlsConcept.getCui();
+                        String tui = umlsConcept.getTui();
+                        String preferredText = umlsConcept.getPreferredText();
+
+                        // Write the row to the writer. Note order is important here. This order must be the
+                        // same as the headers
+                        String[] row = {
+                            String.valueOf(medicationMentionAddress),
+                            String.valueOf(begin),
+                            String.valueOf(end),
+                            String.valueOf(umlsConceptAddress),
+                            codingScheme,
+                            code,
+                            cui,
+                            tui,
+                            preferredText
+                        };
+                        _writer.writeNext(row, _doubleQuotes);
+                    }
+                });
+            }
+        });
+    }
+
+    @Override
+    public void destroy() {
+        super.destroy();
+        LOGGER.info("Destroying");
+        // Clean up writer. Note, this is a very important step. If you do not close the writer
+        // then it may not write stuff still in the buffer. So make sure you flush and close it!
+        try {
+            _writer.flush();
+            _writer.close();
+        } catch (IOException e) {
+            LOGGER.error("Error closing writer", e);
+        }
+    }
+}
 ```
+</p>
+</details>
+
 The most important things to notice:
 - An CC should extend JCasCasConsumer_ImplBase
 - Specify ConfigurationParameters if necessary, just as with a CR and AE
@@ -1176,7 +1515,7 @@ most of them actually extend JCasAnnotator_ImplBase instead of JCasCasConsumer_I
 a separate base class for CCs is and usually just exend the JCasAnnotator_ImplBase instead just because that is what you will
 see in the cTAKES source. But, for the sake of this example, we will extend JCasCasConsumer_ImplBase.
 
-### Run the pipeline
+### Run the pipeline with our custom CC
 Now you should be able to run the CCMain pipeline using your new CC and have the output written to the OutputFile you specified in your
 piper file. So now you have learned not only how to write a CC, but also how to analyze the CAS and integrate third party libraries.
 
@@ -1190,7 +1529,8 @@ you can simply do "mvn package" from your project root or using the maven tool w
 that you can put in CTAKES_HOME/lib. However, if you have dependencies, you will need to copy all your dependant jar files into CTAKES_HOME/lib
 as well. Alternatively, you can package all your components and dependencies together into a single jar file. Since the CC we created above
 depends on OpenCSV, we will need to either copy our jar and OpenCSV's jar into CTAKES_HOME/lib or bundle them both together. Let's do the
-latter using the [Maven Assembly Plugin](https://maven.apache.org/plugins/maven-assembly-plugin/usage.html). Add this to your POM
+latter using the [Maven Assembly Plugin](https://maven.apache.org/plugins/maven-assembly-plugin/usage.html). Add this to your POM if you
+have not done so already.
 ```xml
 <!-- Package all jars together -->
 <plugin>
