@@ -1,24 +1,44 @@
-- [Terms and Abbreviations](#terms-and-abbreviations)
-- [cTAKES User Tutorial](#ctakes-user-tutorial)
-- [cTAKES Developer Tutorial](#ctakes-developer-tutorial)
-  - [Setup](#setup)
-  - [Run the Default Clinical Pipeline](#run-the-default-clinical-pipeline)
-  - [Create a CR](#create-a-cr)
-  - [Create an AE](#create-an-ae)
-    - [Create a Piper File and a Main With Our Custom AE](#Create-a-Piper-File-and-a-Main-With-Our-Custom-AE)
-    - [Create a new Type](#create-a-new-type)
-    - [Create the RegexAnnotator](#create-the-regexannotator)
-    - [Run the Pipeline](#run-the-pipeline)
-  - [Create a CC](#create-a-cc)
-    - [Create a Piper File and a Main With Our Custom CC](#create-a-piper-file-and-a-main-with-our-custom-cc)
-    - [Import Third Party Library](#import-third-party-library)
-    - [Create the MedicationMentionWriter](#create-the-medicationmentionwriter)
-    - [Run the Pipeline](#run-the-pipeline-1)
-  - [Package your Components](#package-your-components)
-    - [Use Package with cTAKES Binaries](#use-package-with-ctakes-binaries)
+This tutorial walks through the source code in this repository. This tutorial is for you if you want to learn
+how to extend cTAKES with your own custom components or types. It is not for you if you are simply interested
+in how to use the cTAKES binaries from its download page. See the user tutorial for that. 
 
+After completing this tutorial, you will know how to
+- Run cTAKES from a development environment (intellij)
+- Configure Log4j logging for cTAKES
+- Create custom UIMA components (CR, AE, and CC) and plug them into cTAKES
+- Create a custom UMLS type and merge it into the cTAKES TypeSystem
+- Integrate a custom UMLS dictionary into cTAKES
+- Visualize XMI annotation files using the UIMA Annotation Viewer
+- Package your UIMA components for use with the CTAKES_HOME/bin binaries
 
-# cTAKES Developer Tutorial
+# Table of Contents
+- [Setup](#setup)
+- [Run the Default Clinical Pipeline](#run-the-default-clinical-pipeline)
+  - [Add Log4j Logging (optional)](#add-log4j-logging-optional)
+  - [Create Main Executable for Default Clinical Pipeline](#create-main-executable-for-default-clinical-pipeline)
+  - [Interpreting XMI Output from the Default Clinical Pipeline](#create-main-executable-for-default-clinical-pipeline)
+    - [Review of UIMA Pipelines](#review-of-uima-pipelines)
+    - [The TypeSystem Types in the XMI Tags](#the-typesystem-types-in-the-xmi-tags)
+    - [Visualizing XMIs with the Annotation Viewer](#visualizing-xmis-with-the-annotation-viewer)
+- [Create a CR](#create-a-cr)
+  - [Create a CR Main File](#create-a-cr-main-file)
+  - [Create a Piper File that uses our Custom CR](#create-a-piper-file-that-uses-our-custom-cr)
+  - [Create The Line Reader CR](#create-the-line-reader-cr)
+- [Create an AE](#create-an-ae)
+  - [Create a Piper File for our Custom AE](#create-a-piper-file-for-our-custom-ae)
+  - [Create a Main file for our custom AE](#create-a-main-file-for-our-custom-ae)
+  - [Create a New UIMA Type For our AE](#create-a-new-uima-type-for-our-ae)
+  - [Create the RegexAnnotator AE](#create-the-regexannotator-ae)
+  - [Run our AE Pipeline](#run-our-ae-pipeline)
+- [Create a CC](#create-a-cc)
+  - [Create a Piper File for our Custom CC](#create-a-piper-file-for-our-custom-cc)
+  - [Create a Main for our MedicationMentionWriter CC](#create-a-main-for-our-medicationmentionwriter-cc)
+  - [Import Third Party Library](#import-third-party-library)
+  - [Create the MedicationMentionWriter](#create-the-medicationmentionwriter)
+  - [Run the pipeline with our custom CC](#run-the-pipeline-with-our-custom-cc)
+- [Package your Components](#package-your-components)
+  - [Use Package with cTAKES Binaries](#use-package-with-ctakes-binaries)
+
 In this example, we will walk through the full process of creating an NLP pipeline using UIMA and cTAKES. We will define our own UIMA components and make use of existing ones provided by cTAKES. 
 ## Setup
 - Download the community version of intellij [here](https://www.jetbrains.com/idea/download/#section=windows). We will use this as our IDE.

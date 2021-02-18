@@ -1,3 +1,12 @@
+This tutorial is a general overview of how to use cTAKES after you download it. It is for people
+who want to work with cTAKES but does not go over how to extend or develop cTAKES. See the developer tutorial
+for that.
+
+After completing this tutorial, you will learn how to
+- use the binary files under CTAKES_HOME/bin
+- configure the log4j logger for ctakes
+
+Mainly, you will get a greater understanding of what is contained in each of the directories within the ctakes download.
 
 # cTAKES User Tutorial
 Follow the [User Install Guide](https://cwiki.apache.org/confluence/display/CTAKES/cTAKES+4.0+User+Install+Guide#cTAKES4.0UserInstallGuide-ProcessdocumentsusingcTAKES) to 
@@ -110,11 +119,11 @@ This directory just contains the log4j.xml file. I will not go over log4j here, 
 
 In short, cTAKES will log info, errors, and other "levels" of information to the console. The main part of this file you may want to change is here
 ```xml
-   <root>
-      <level value="INFO"/>
-      <appender-ref ref="consoleAppender" />
-		<!--<appender-ref ref="fileAppender" />-->
-	</root>
+<root>
+    <level value="INFO"/>
+    <appender-ref ref="consoleAppender" />
+    <!--<appender-ref ref="fileAppender" />-->
+</root>
 ```
 Currently, the level value is "INFO", so any log messages with that level OR HIGHER will get logged to the console. 
 See the log levels [here](https://logging.apache.org/log4j/2.x/manual/customloglevels.html). 
