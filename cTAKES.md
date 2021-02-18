@@ -197,11 +197,27 @@ In this example, we will walk through the full process of creating an NLP pipeli
   - Search for "Apache UIMA UimaFIT Core" and click on it
   - Click on the latest 2.x.x version. **DO NOT USE VERSION 3.x.x. IT WILL NOT WORK!**
   - Copy and paste the maven XML into the <dependencies> section of pom.xml
+  - I recommend setting the [dependency scope](http://maven.apache.org/guides/introduction/introduction-to-dependency-mechanism.html#Dependency_Scope) to privided.
+  This means that when you package your project and its dependencies into a single jar file using maven-assembly-plugin, it WILL NOT be included. We don't want
+  it included because it is already in CTAKES_HOME/lib so we don't need it when we run it using the CTAKES_HOME/bin binaries. However, it probably wouldn't cause
+  a problem if it were included unless we created our own custom type (which we will do later in this tutorial) because then the ctakes typesystem may
+  override our custom one rather than merging with it.
 - Add cTAKES dependency to pom.xml
   - Go to [Maven Central](https://mvnrepository.com/repos/central)
   - Search for "Apache cTAKES Core" and click on it
   - Click on the latest stable version
   - Copy and paste the maven XML into the <dependencies> section of pom.xml
+  - Set the dependency scope to provided
+Your pom should now look something like this
+<details>
+<summary>pom.xml</summary>
+<p>
+
+```xml
+TODO
+```
+</p>
+</details>
 - Add the rest of cTAKES to your classpath in intellij. Even though we will not be using it in the code, we will
 need to add it to our classpath if we want to run ctakes from intellij, which is nice for stepping through the code and debugging. However, this is not strictly necessary if you just want to run cTAKES via runPiperFile.bat. 
   - Right-click the project name "simple-example" -> Open Module Settings -> click on the "+" button -> Jars or directories
@@ -249,12 +265,15 @@ For our example, lets just do one patient with one note to keep things simple. T
 The patient says they took 325 mg aspirin for knee pain.
 ```
 
+### Add Log4j Logging (optional)
+
 Now let's create a DefaultClinicalPipelineMain.java class to serve as your entry point into the program.
 **Note**: You must have set the classpath in intellij to the rest of cTAKES in order for you to be able to run
 this from intellij, as mentioned above. 
 - right-click on src/main/java -> New -> package and call it "tutorial"
 - right-click on the tutorial package -> New -> Java class and call it "Main"
 - Copy the following content:
+
 
 ```java
 package tutorial;
@@ -289,7 +308,6 @@ public class Main {
     }
 }
 ```
-
 Now you should be able to right-click your Main.java file and select "Run" or "Debug" if you want to step through it. This will run the default clinical pipeline
 on your notes right from intellij using the notes from INPUT_DIR and writing the output to OUTPUT_DIR. 
 
