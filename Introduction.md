@@ -32,5 +32,6 @@ The steps involved are
   - The UIMA framework provides the same CAS to the CCs
   - The CCs are also free to analyze and add types to the CAS
   - The CCs usually serialize the CAS and the types somewhere such as a file or a database
+
 After everything is complete, the UIMA framework will empty the CAS for the next document.
 This process will be repeated until the CR deterimines that there are no longer any documents left to process.
