@@ -16,6 +16,7 @@ After completing this tutorial, you will know how to
 - [Run the Default Clinical Pipeline](#run-the-default-clinical-pipeline)
   - [Add Log4j Logging (optional)](#add-log4j-logging-optional)
   - [Create Main Executable for Default Clinical Pipeline](#create-main-executable-for-default-clinical-pipeline)
+  - [Use a Custom Dictionary (optional)](#use-a-custom-dictionary-optional)
   - [Interpreting XMI Output from the Default Clinical Pipeline](#create-main-executable-for-default-clinical-pipeline)
     - [Review of UIMA Pipelines](#review-of-uima-pipelines)
     - [The TypeSystem Types in the XMI Tags](#the-typesystem-types-in-the-xmi-tags)
@@ -330,18 +331,30 @@ It is necessary set these programmatically since we do not have lines in the .pi
 I think the calls to readFiles() and writeXMIs() do set these implicitly, but we will do it explicitly for demonstration and clarity.
 - This is basically a simplified version of PiperFileRunner.java in the cTAKES source code. runPiperFile.bat is just a batch file that wraps a java 
 command that executes the main() in that class and sets the classpath accordingly.
-- If you want to use your own custom dictionary that you created by running CTAKES_HOME/bin/runDictionaryCreator, you could uncomment that line
-and specify the path to your dictionary.xml file. Otherwise, the default snomed/rxnorm dictionary will be used.
 - Calling builder.set() is basically the same as using **set** in the piper file. 
 So you could remove the calles to set() (except the the one where you set the PARAM_PIPER) with the equilivant piper commands at the top of your piper file:
 ```
 set umlsKey=<umls-key>
 set InputDirectory=<input-directory>
-set LookupXml=org/apache/ctakes/dictionary/lookup/fast/my-custom-lookup.xml
 ```
 I have chosen not to do this in this case to avoid altering the piper file that came with cTAKES and for demonstration purposes. If you were
 using one of the CTAKES_HOME/bin binaries like runClinicalPipeline or runPiperFile, you could alternatively specify the key using the --key
 option.
+
+### Use a Custom Dictionary (optional)
+If you want to use your own custom dictionary that you created by running CTAKES_HOME/bin/runDictionaryCreator, you could uncomment the line
+and specify the path to your dictionary.xml file. Otherwise, the default snomed/rxnorm dictionary will be used. The path should look something like
+org/apache/ctakes/dictionary/lookup/fast/my-custom-lookup.xml. Note that this path is relative to CTAKES_HOME/resources. 
+
+To create a custom dictionary, see the documentation [here](https://cwiki.apache.org/confluence/display/CTAKES/Dictionary+Creator+GUI). Alternatively,
+you can watch the video [here](https://www.youtube.com/watch?v=4aOnafv-NQs&ab_channel=MatthewVita)
+
+After you do that, you can uncomment the line where we set the lookup path programatically and put in the path to your dictionary. You could also
+put this line at the start of your piper file
+```
+set LookupXml=org/apache/ctakes/dictionary/lookup/fast/my-custom-lookup.xml
+```
+or you could use the -l parameter option when running the runPiperFile or runClinicalPipeline binaries in CTAKES_HOME/bin
 
 ### Interpreting XMI Output from the Default Clinical Pipeline
 Let's look at the output file for note for patient 1. This should be located in ctakes-example/references/default-clinical-pipeline/annotations/patient-1/note-1.txt.xmi
