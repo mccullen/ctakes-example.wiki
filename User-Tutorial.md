@@ -28,7 +28,7 @@ To run the default clinical pipeline use this command
 bin/runClinicalPipeline -i <input-dir> --xmiOut <output-dir> --key <umls-key>
 ```
 where
-- **<input-dir>**: The directory with the .txt files of clinical notes. There should be one file per note. Note that 
+- **input-dir**: The directory with the .txt files of clinical notes. There should be one file per note. Note that 
 you can nest directories inside this directory. For example, you could have your directory structure be
 ```
 input-dir/
@@ -46,8 +46,8 @@ rather than
     note-2.txt
 ```
 if you prefer that structure.
-- **<output-dir>**: The directory to output the ctakes XMI files containing the annotations. The resulting directory structure
-will mirror the <input-dir>. For example, if your input directory tree looked like
+- **output-dir**: The directory to output the ctakes XMI files containing the annotations. The resulting directory structure
+will mirror the input-dir. For example, if your input directory tree looked like
 ```
 input-dir/
   patient-1/
@@ -67,7 +67,7 @@ output-dir/
     note-1.txt.xmi
     note-2.txt.xmi
 ```
-- **<umls-key>**: Your UMLS API key.
+- **umls-key**: Your UMLS API key.
 
 This script is basically a very thin wrapper over runPiperFile. The default clinical pipeline piper file can be found here
 ```
@@ -106,8 +106,8 @@ the following command
 bin/runPiperFile --key <umls-key> --xmiOut <output-dir> -p C:/path/to/DefaultFastPipeline.piper -l C:/path/to/dictionary/lookup/xml/file
 ```
 where the parameters are defined as follows
-- **<umls-key>**: Your UMLS key
-- **<xmiOut>** (optional): The directory to write output XMIs to. This adds FileTreeXmiWriter to the end of the pipeline. You will notice that
+- **umls-key**: Your UMLS key
+- **xmiOut** (optional): The directory to write output XMIs to. This adds FileTreeXmiWriter to the end of the pipeline. You will notice that
 DefaultFastPipeline.piper actually does not have this CC in the piper file so this will add FileTreeXmiWriter to the pipeline. You could also just
 add
 ```

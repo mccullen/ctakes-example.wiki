@@ -51,7 +51,7 @@ In this example, we will walk through the full process of creating an NLP pipeli
   - Go to [Maven Central](https://mvnrepository.com/repos/central)
   - Search for "Apache UIMA UimaFIT Core" and click on it
   - Click on the latest 2.x.x version. **DO NOT USE VERSION 3.x.x. IT WILL NOT WORK!**
-  - Copy and paste the maven XML into the <dependencies> section of pom.xml
+  - Copy and paste the maven XML into the &lt;dependencies&gt; section of pom.xml
   - I recommend setting the [dependency scope](http://maven.apache.org/guides/introduction/introduction-to-dependency-mechanism.html#Dependency_Scope) to privided.
   This means that when you package your project and its dependencies into a single jar file using maven-assembly-plugin, it WILL NOT be included. We don't want
   it included because it is already in CTAKES_HOME/lib so we don't need it when we run it using the CTAKES_HOME/bin binaries. However, it probably wouldn't cause
@@ -61,7 +61,7 @@ In this example, we will walk through the full process of creating an NLP pipeli
   - Go to [Maven Central](https://mvnrepository.com/repos/central)
   - Search for "Apache cTAKES Core" and click on it
   - Click on the latest stable version
-  - Copy and paste the maven XML into the <dependencies> section of pom.xml
+  - Copy and paste the maven XML into the &lt;dependencies&gt; section of pom.xml
   - Set the dependency scope to provided
 Your pom should now look something like this. Note that we have a few extra plugins and dependencies in our final pom that we will need later.
 These will be explained later. You can choose to exclude them for now if you wish.
@@ -784,7 +784,7 @@ Check the comments and code for a detailed description of everything. To summara
     - optionally add the DocumentID annotation to the CAS
 
 Now you should be able to run this program and have the output show up in the OutputDirectory defined in the piper file
-on the FileTreeXmiWriter CC provided by cTAKES. The file names should be <document-id>.xmi
+on the FileTreeXmiWriter CC provided by cTAKES. The file names should be &lt;document-id&gt;.xmi
 
 ## Create an AE
 Now we will create our own AE to process our notes. Specificially, we will create a RegexAnnotator that finds
