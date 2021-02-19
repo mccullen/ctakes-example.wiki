@@ -1446,3 +1446,9 @@ umls key. You could also have done this in your piper file if you wanted by addi
 set umlsKey=<umls-keys>
 ```
 to your piper file.
+
+
+TODO: 
+- Update POM. You do not actually need ctakes dependcies if you update the classpath...
+- Add tests to tutorial
+- Add addToIndex() documentation
