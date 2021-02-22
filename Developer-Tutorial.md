@@ -1755,7 +1755,3 @@ umls key. You could also have done this in your piper file if you wanted by addi
 set umlsKey=<umls-keys>
 ```
 to your piper file.
-
-
-TODO: 
-- Add tests to tutorial
