@@ -25,18 +25,21 @@ After completing this tutorial, you will know how to
   - [Create a CR Main File](#create-a-cr-main-file)
   - [Create a Piper File that uses our Custom CR](#create-a-piper-file-that-uses-our-custom-cr)
   - [Create The Line Reader CR](#create-the-line-reader-cr)
+  - [Add Unit Tests for our LineReader CR](#add-unit-tests-for-our-linereader-cr)
 - [Create an AE](#create-an-ae)
   - [Create a Piper File for our Custom AE](#create-a-piper-file-for-our-custom-ae)
   - [Create a Main file for our custom AE](#create-a-main-file-for-our-custom-ae)
   - [Create a New UIMA Type For our AE](#create-a-new-uima-type-for-our-ae)
   - [Create the RegexAnnotator AE](#create-the-regexannotator-ae)
   - [Run our AE Pipeline](#run-our-ae-pipeline)
+  - [Add Unit Tests for our RegexAnnotator AE](#add-unit-tests-for-our-regexannotator-ae)
 - [Create a CC](#create-a-cc)
   - [Create a Piper File for our Custom CC](#create-a-piper-file-for-our-custom-cc)
   - [Create a Main for our MedicationMentionWriter CC](#create-a-main-for-our-medicationmentionwriter-cc)
   - [Import Third Party Library](#import-third-party-library)
   - [Create the MedicationMentionWriter](#create-the-medicationmentionwriter)
   - [Run the pipeline with our custom CC](#run-the-pipeline-with-our-custom-cc)
+  - [Add Unit Tests for our MedicationMentionWriter CC](#add-unit-tests-for-our-medicationmentionwriter-cc)
 - [Package your Components](#package-your-components)
   - [Use Package with cTAKES Binaries](#use-package-with-ctakes-binaries)
 
@@ -48,22 +51,34 @@ In this example, we will walk through the full process of creating an NLP pipeli
 - Name the project something simple like 'simple-example'
 - You should now see a project hierarchy with a Maven pom.xml file that we can use to load in cTAKES, UIMA, and other dependencies. 
 ![](images/project-structure.png)
-- Add UIMA dependency to pom.xml
+- Add cTAKES dependencies to pom.xml
   - Go to [Maven Central](https://mvnrepository.com/repos/central)
-  - Search for "Apache UIMA UimaFIT Core" and click on it
-  - Click on the latest 2.x.x version. **DO NOT USE VERSION 3.x.x. IT WILL NOT WORK!**
-  - Copy and paste the maven XML into the &lt;dependencies&gt; section of pom.xml
-  - I recommend setting the [dependency scope](http://maven.apache.org/guides/introduction/introduction-to-dependency-mechanism.html#Dependency_Scope) to privided.
+  - Search for "cTAKES" and you will see a bunch of the cTAKES modules. Basically, each one of these is one of the jars in CTAKES_HOME/lib
+  and you will a subset of them to develop locally within intellij.
+  - You can click on one of these modules such as CTAKES Core and then select the latest version of cTAKES and copy and copy and paste 
+  the maven XML into the &lt;dependencies&gt; section of pom.xml. You only need to bring in the particular modules you need so, in some
+  cases, CTAKES Core may be enough. If it isn't, you can bring in other modules using this same method. 
+  - I recommend setting the [dependency scope](http://maven.apache.org/guides/introduction/introduction-to-dependency-mechanism.html#Dependency_Scope) 
+  for all cTAKES modules you bring in to privided.
   This means that when you package your project and its dependencies into a single jar file using maven-assembly-plugin, it WILL NOT be included. We don't want
   it included because it is already in CTAKES_HOME/lib so we don't need it when we run it using the CTAKES_HOME/bin binaries. However, it probably wouldn't cause
   a problem if it were included unless we created our own custom type (which we will do later in this tutorial) because then the ctakes typesystem may
   override our custom one rather than merging with it.
-- Add cTAKES dependency to pom.xml
-  - Go to [Maven Central](https://mvnrepository.com/repos/central)
-  - Search for "Apache cTAKES Core" and click on it
-  - Click on the latest stable version
-  - Copy and paste the maven XML into the &lt;dependencies&gt; section of pom.xml
-  - Set the dependency scope to provided
+
+**Informative Note**: cTAKES depends on uimaFIT. This is why you will see the uimaFIT jar in CTAKES_HOME/lib. However, you do not need to explicitly list
+  it as a dependency. Maven will automatically download cTAKES and all of its dependencies for you. Also, if you did decide to bring in uimaFIT, you would
+  have to use version 2.x.x. cTAKES will not work with uimaFIT version 3.x.x.
+
+**Informative Note**: If you wanted, you could add cTAKES to your classpath in intellij rather than bring into your local maven repository with the scope set
+to provided. You will notice that the runPiperFile binary in CTAKES_HOME/bin does exactly this using the -cp (classpath) argument. This file basically wraps a 
+java command which sets the classpath and executes the main() method in PiperFileRunner.java. A lot of the code in this first example is taken from there.
+To similarly set the classpath in intellij:
+- Right-click the project name "ctakes-example" -> Open Module Settings -> click on the "+" button -> Jars or directories
+- Navigate to CTAKES_HOME/lib and click "OK". If prompted to choose categories of selected files, select "Classes"
+- Repeat these steps for the following other locations:
+  - CTAKES_HOME/desc
+  - CTAKES_HOME/resources
+
 Your pom should now look something like this. Note that we have a few extra plugins and dependencies in our final pom that we will need later.
 These will be explained later. You can choose to exclude them for now if you wish.
 <details>
@@ -147,6 +162,11 @@ These will be explained later. You can choose to exclude them for now if you wis
                     <descriptorRefs>
                         <descriptorRef>jar-with-dependencies</descriptorRef>
                     </descriptorRefs>
+                    <archive>
+                        <manifest>
+                            <mainClass>tutorial.Main</mainClass>
+                        </manifest>
+                    </archive>
                 </configuration>
                 <executions>
                     <execution>
@@ -162,7 +182,17 @@ These will be explained later. You can choose to exclude them for now if you wis
     </build>
 
     <dependencies>
-        <!-- CTAKES -->
+        <dependency>
+            <groupId>com.opencsv</groupId>
+            <artifactId>opencsv</artifactId>
+            <version>5.3</version>
+        </dependency>
+        <dependency>
+            <groupId>junit</groupId>
+            <artifactId>junit</artifactId>
+            <version>4.12</version>
+            <scope>test</scope>
+        </dependency>
         <dependency>
             <groupId>org.apache.ctakes</groupId>
             <artifactId>ctakes-core</artifactId>
@@ -170,19 +200,14 @@ These will be explained later. You can choose to exclude them for now if you wis
             <!-- Exclude dependency from jar-with-dependencies since CTAKES_HOME/lib already has this -->
             <scope>provided</scope>
         </dependency>
-        <!-- UIMA FIT -->
         <dependency>
-            <groupId>org.apache.uima</groupId>
-            <artifactId>uimafit-core</artifactId>
-            <version>2.5.0</version>
+            <groupId>org.apache.ctakes</groupId>
+            <artifactId>ctakes-dictionary-lookup</artifactId>
+            <version>4.0.0.1</version>
             <!-- Exclude dependency from jar-with-dependencies since CTAKES_HOME/lib already has this -->
             <scope>provided</scope>
         </dependency>
-        <dependency>
-            <groupId>com.opencsv</groupId>
-            <artifactId>opencsv</artifactId>
-            <version>5.3</version>
-        </dependency>
+
     </dependencies>
 
 </project>
@@ -190,22 +215,13 @@ These will be explained later. You can choose to exclude them for now if you wis
 </p>
 </details>
 
-- Add the rest of cTAKES to your classpath in intellij. Even though we will not be using it in the code, we will
-need to add it to our classpath if we want to run ctakes from intellij, which is nice for stepping through the code and debugging. However, this is not strictly necessary if you just want to run cTAKES via runPiperFile.bat. 
-  - Right-click the project name "simple-example" -> Open Module Settings -> click on the "+" button -> Jars or directories
-  - Navigate to CTAKES_HOME/lib and click "OK". If prompted to choose categories of selected files, select "Classes"
-  - Repeat these steps for the following other locations:
-    - CTAKES_HOME/desc
-    - CTAKES_HOME/resources
-  - **Interesting Note**: You will notice that the classpath is set to these locations in runPiperFile.bat too. That is how
-  I found out that this was necessary to do in intellij. This file basically wraps a java command which sets the classpath and executes
-  the main() method in PiperFileRunner.java. A lot of the code in this first example is taken from there.
-- Now your pom.xml should look something like the image below. To actually download the dependencies, click the refresh button on the [Maven Tool Window](https://www.jetbrains.com/help/idea/maven-projects-tool-window.html)
+Now your pom.xml should look something like the image below. To actually download the dependencies, click the refresh button on the [Maven Tool Window](https://www.jetbrains.com/help/idea/maven-projects-tool-window.html)
 ![](images/dependencies.png)
-- [Download cTAKES source](https://cwiki.apache.org/confluence/display/CTAKES/cTAKES+4.0+Developer+Install+Guide) (optional)
-  - You do not actually need the cTAKES source to develop new UIMA components for cTAKES, but it can be useful for reference
-  - Look in ctakes-core for the source of most of the ctakes UIMA components
-  - I recommend using the intellij install guide, not eclipse
+
+[Download cTAKES source](https://cwiki.apache.org/confluence/display/CTAKES/cTAKES+4.0+Developer+Install+Guide) (optional)
+- You do not actually need the cTAKES source to develop new UIMA components for cTAKES, but it can be useful for reference
+- Look in ctakes-core for the source of most of the ctakes UIMA components
+- I recommend using the intellij install guide, not eclipse
 
 ## Run the Default Clinical Pipeline
 In cTAKES, we usually use piper files to define our NLP pipeline. To see how this works, let's just do a quick run of 
@@ -645,6 +661,7 @@ import org.apache.uima.UimaContext;
 import org.apache.uima.collection.CollectionException;
 import org.apache.uima.fit.component.JCasCollectionReader_ImplBase;
 import org.apache.uima.fit.descriptor.ConfigurationParameter;
+import org.apache.uima.fit.util.JCasUtil;
 import org.apache.uima.jcas.JCas;
 import org.apache.uima.resource.ResourceInitializationException;
 import org.apache.uima.util.Progress;
@@ -758,7 +775,17 @@ public class LineReader extends JCasCollectionReader_ImplBase {
         // Set its properties
         documentId.setDocumentID(String.valueOf(_nDocumentsProcessed));
         // DO NOT forget to add it to the indexes. This makes it retrievable from other UIMA components later in
-        // the pipeline. I'm not sure if you would ever NOT want to do this
+        // the pipeline. For example, you could call JCasUtil.select(jCas, DocumentID.class) from a subsequent
+        // component and get this DocumentID. So you will usually want to addToIndexes. The exception is when
+        // you have a type that contains another type.
+        //
+        // For example, a MedicationMention can have an array of UmlsConcepts and you may only want the
+        // MedicationMention to be retrievable using JCasUtil.select(jCas, MedicationMention.class). In this case,
+        // you would add the MedicationMention to the index but not the UmlsConcepts. So this would mean that
+        // JCasUtil.select(jCas, MedicationMention.class) would get you a collection of MedicationMentions. But
+        // JCasUtil.select(jCas, UmlsConcept.class) wouldn't get you anything since they were not added to the index.
+        // If you wanted those UmlsConcepts, you would have to get the MedicationMentions and get the UmlsConcepts
+        // from them instead.
         documentId.addToIndexes();
     }
 
@@ -781,6 +808,7 @@ public class LineReader extends JCasCollectionReader_ImplBase {
         super.close();
     }
 }
+
 ```
 </p>
 </details>
@@ -798,6 +826,105 @@ Check the comments and code for a detailed description of everything. To summara
 
 Now you should be able to run this program and have the output show up in the OutputDirectory defined in the piper file
 on the FileTreeXmiWriter CC provided by cTAKES. The file names should be &lt;document-id&gt;.xmi
+
+### Add Unit Tests for our LineReader CR
+If you want, you can add unit tests for our LineReader to ensure that, if you make changes later, it doesn't break everything.
+I will just illustrate a very simple test for this class but in reality may want to be more comprehensive.
+
+If you have not done so already, add junit to your pom
+```xml
+<dependency>
+    <groupId>junit</groupId>
+    <artifactId>junit</artifactId>
+    <version>4.12</version>
+    <scope>test</scope>
+</dependency>
+```
+
+Now you want your src/test directory to mirror src/main. So create a tutorial package and a resources directory. Let's put
+a copy of our documents.txt file in src/test/resources. We will use this for our tests.
+<details>
+<summary>documents.txt</summary>
+
+<p>
+```
+The patient says they took 325 mg aspirin for knee pain.
+The patient has traumatic brain injury and has been experiencing loss of consciousness.
+```
+</p>
+</details>
+
+Now create a LineReaderTests class in the src/test/tutorial package and paste the following content
+
+<details>
+<summary>LineReaderTests.java</summary>
+<p>
+
+```java
+package tutorial;
+
+import org.apache.uima.analysis_engine.AnalysisEngineDescription;
+import org.apache.uima.collection.CollectionReader;
+import org.apache.uima.fit.factory.CollectionReaderFactory;
+import org.apache.uima.fit.pipeline.SimplePipeline;
+import org.apache.uima.util.Progress;
+import org.junit.Test;
+
+import java.io.BufferedReader;
+import java.io.FileInputStream;
+import java.io.InputStreamReader;
+
+import static org.junit.Assert.assertEquals;
+
+public class LineReaderTests {
+    public static final String DOCUMENT_FILE = "documents.txt";
+
+    @Test
+    public void readsOneDocumentPerLine() throws Exception {
+        // Arrange: Setup our LineReader with documents.txt
+        String inputFilePath = getClass().getClassLoader().getResource(DOCUMENT_FILE).getPath();
+        CollectionReader collectionReader = CollectionReaderFactory.createReader(
+            LineReader.class,
+            LineReader.PARAM_INPUT_FILE, inputFilePath
+        );
+
+        // Act: Run the pipeline with just the CR (no AEs)
+        AnalysisEngineDescription[] emptyAnalysisEngineArray = new AnalysisEngineDescription[]{};
+        // Note: We don't even need a CAS to run a pipeline!
+        SimplePipeline.runPipeline(collectionReader, emptyAnalysisEngineArray);
+
+        // Assert: The LineReader CR read one document per line
+        Progress[] progressArr = collectionReader.getProgress();
+        Progress entitiesProgress = progressArr[0];
+        int expectedNumberOfDocumentsProcessed = getNLinesInFile(inputFilePath);
+        long actualNumberOfDocumentsProcessed = entitiesProgress.getCompleted();
+        assertEquals(expectedNumberOfDocumentsProcessed, actualNumberOfDocumentsProcessed);
+        assertEquals(entitiesProgress.getUnit(), Progress.ENTITIES);
+    }
+
+    private int getNLinesInFile(String path) throws Exception {
+        int nLines = 0;
+        FileInputStream fileInputStream = new FileInputStream(path);
+        BufferedReader reader = new BufferedReader(new InputStreamReader(fileInputStream));
+        while (reader.readLine() != null) {
+            ++nLines;
+        }
+        return nLines;
+    }
+}
+
+```
+</p>
+</details>
+
+In short, what we are doing here is reading in documents.txt, counting the number of lines in the file, and
+checking to make sure our LineReader processed that many lines using the getProgress method we implemented. 
+In our case, there should be two documents processed. 
+
+Also, notice that we ran our pipeline using SimplePipeline.runPipeline() and we didn't even need a CAS! 
+This is an alternative way to run a pipeline and I use it mainly for tests. Note that runPipeline()
+is an overloaded method so you could provide a CAS if you wanted to. We will do this in subsequent
+tests later in this tutorial.
 
 ## Create an AE
 Now we will create our own AE to process our notes. Specificially, we will create a RegexAnnotator that finds
@@ -937,7 +1064,9 @@ type here using xml. For simplicity, we only define one type (the Text type), bu
 Notice that our supertypeName is uima.tcas.Annotation. Thus, our Text class will inherit the properties of that
 class (namely, the begin and end properties). We have also added a text feature to store the text of the annotation 
 and a size property to store the length of the text. Note that the data types are uima.cas.Integer and
-uima.cas.String types rather than simply Integer and String. 
+uima.cas.String types rather than simply Integer and String. Also note that, in addition to these primitives,
+your type can contain other FeatureStructures (types) as features. You can also use the FSArray so your type could have
+an array of a FeatureStructures, as described [above](#The-TypeSystem-Types-in-the-XMI-Tags)
 
 In order for the UIMA FIT framework to find our TypeSystem and merge it with cTAKES, we need to add
 some metadata to our project:
@@ -1003,6 +1132,10 @@ There you should see Text.class and Text_Type.class. You do not need to worry ab
 the implementation of these classes. But now that they are generated, our UIMA
 components can make use of them. Whenever you need jcasgen to regenerate your types, I recommend first cleaning and then
 packaging. It is a bit finicky.
+
+#### Types with FSArray Features
+You can use the FSArray type if you want your type to contain an array of other FeatureStructures (types). We
+didn't do that in this example, but the process it pretty simple. 
 
 ### Create the RegexAnnotator AE
 Now we are ready to use this type with our annotator. Let's create our RegexAnnotator class as below
@@ -1102,6 +1235,74 @@ Have a look at 2.xmi (the annotations for the second document). You should be ab
 <types3:Text xmi:id="860" sofa="1" begin="65" end="86" text="loss of consciousness" size="21"/>
 ```
 Great. Now you have learned to both extend the TypeSystem and create a custom AE. 
+
+### Add Unit Tests for our RegexAnnotator AE
+Let's create a unit test for our AE just like we did for our CR. Create a RegexAnnotatorTests class in the tutorial package under src/test.
+
+<details>
+<summary>RegexAnnotatorTests.java</summary>
+<p>
+
+```java
+package tutorial;
+
+import org.apache.uima.analysis_engine.AnalysisEngineDescription;
+import org.apache.uima.fit.factory.AggregateBuilder;
+import org.apache.uima.fit.factory.AnalysisEngineFactory;
+import org.apache.uima.fit.factory.JCasFactory;
+import org.apache.uima.fit.pipeline.SimplePipeline;
+import org.apache.uima.fit.util.JCasUtil;
+import org.apache.uima.jcas.JCas;
+import org.junit.Test;
+import tutorial.types.Text;
+
+import java.util.Collection;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
+
+public class RegexAnnotatorTests {
+    public static final String TEST_NOTE = "The patient has traumatic brain injury and has been experiencing loss of consciousness.";
+
+    @Test
+    public void addsTextAnnotationsWhenFound() throws Exception {
+        // Arrange: Set document text on the CAS to our note and create RegexAnnotator AE that looks
+        // for for mentions of trauma and loss of consciousness in note
+        JCas jCas = JCasFactory.createJCas();
+        jCas.setDocumentText(TEST_NOTE);
+        AggregateBuilder aggregateBuilder = new AggregateBuilder();
+        AnalysisEngineDescription aeDescription = AnalysisEngineFactory.createEngineDescription(
+            RegexAnnotator.class,
+            RegexAnnotator.PARAM_REGEX,
+            "trauma|loss of consciousness"
+        );
+        aggregateBuilder.add(aeDescription);
+
+        // Act: Run the pipeline
+        // Note: CRs are usually mandatory, but you can actually run a SimplePipeline programmatically with just a jCas as we do
+        //       here. If you do that, it will just run the pipeline on one document: the one you set by calling jCas.setDocumentText().
+        //       We really only do this for testing purposes.
+        SimplePipeline.runPipeline(jCas, aggregateBuilder.createAggregateDescription());
+
+        // Assert: The RegexAnnotator should have found two text mentions for trauma|loss of consciousness
+        int expectedSize = 2;
+        Collection<Text> texts = JCasUtil.select(jCas, Text.class);
+        assertEquals(expectedSize, texts.size());
+        for (Text text : texts) {
+            String actualText = TEST_NOTE.substring(text.getBegin(), text.getEnd());
+            String expectedText = text.getText();
+            assertEquals(expectedText, actualText);
+            assertTrue(actualText.equals("trauma") || actualText.equals("loss of consciousness"));
+        }
+    }
+}
+```
+</p>
+</details>
+
+So here we are testing that our RegexAnnotator is able to find Text annotations for trauma and loss of consciousness when that Regex is provided.
+Note how we are creating our own JCas and instantiating our AE from static Factory methods. Also, we are running our pipeline without a CR,
+which isn't mandatory in this case since we are just running on one document that we have set on the CAS ourselves. 
 
 ## Create a CC
 Now, let's create our own CC. Let's say we are only interested in MedicationMentions and we want to write them out to a CSV file. 
@@ -1388,6 +1589,114 @@ see in the cTAKES source. But, for the sake of this example, we will extend JCas
 Now you should be able to run the CCMain pipeline using your new CC and have the output written to the OutputFile you specified in your
 piper file. So now you have learned not only how to write a CC, but also how to analyze the CAS and integrate third party libraries.
 
+### Add Unit Tests for our MedicationMentionWriter CC
+Let's create a unit test for our CC just as we have done for our previous components. Create a class for MedicationMentionWriterTests unter
+the tutorial package of src/test and add the following
+<details>
+<summary>MedicationMentionWriterTests.java</summary>
+<p>
+
+```java
+package tutorial;
+
+import org.apache.ctakes.typesystem.type.refsem.UmlsConcept;
+import org.apache.ctakes.typesystem.type.textsem.MedicationMention;
+import org.apache.uima.analysis_engine.AnalysisEngineDescription;
+import org.apache.uima.fit.factory.AggregateBuilder;
+import org.apache.uima.fit.factory.AnalysisEngineFactory;
+import org.apache.uima.fit.factory.JCasFactory;
+import org.apache.uima.fit.pipeline.SimplePipeline;
+import org.apache.uima.jcas.JCas;
+import org.apache.uima.jcas.cas.FSArray;
+import org.junit.Rule;
+import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
+
+import java.io.BufferedReader;
+import java.io.FileInputStream;
+import java.io.InputStreamReader;
+
+import static org.junit.Assert.assertEquals;
+
+public class MedicationMentionWriterTests {
+    @Rule
+    public TemporaryFolder temporaryFolder = new TemporaryFolder();
+
+    @Test
+    public void writesMedicationCurrectly() throws Exception {
+        // Arrange: Add a test medication mention with a UMLS concept to the cas and create
+        // MedicationMentionWriter.
+        JCas jCas = JCasFactory.createJCas();
+        UmlsConcept umlsConcept = getTestUmlsConcept(jCas);
+        MedicationMention medicationMention = getTestMedicationMention(jCas, umlsConcept);
+        medicationMention.addToIndexes();
+        AggregateBuilder aggregateBuilder = new AggregateBuilder();
+        // Create temp file to write to. This will be destroyed after the test completes
+        String outputFile = temporaryFolder.newFile("temp-medication-mentions.csv").toString();
+        AnalysisEngineDescription aeDescription = AnalysisEngineFactory.createEngineDescription(
+            MedicationMentionWriter.class,
+            MedicationMentionWriter.PARAM_DOUBLE_QUOTES, false,
+            MedicationMentionWriter.PARAM_OUTPUT_FILE, outputFile
+        );
+        aggregateBuilder.add(aeDescription);
+
+        // Act: Run the pipeline with the MedicationMentionWriter
+        SimplePipeline.runPipeline(jCas, aggregateBuilder.createAggregateDescription());
+
+        // Assert: Make sure that the writer wrote our test medication mention correctly
+        FileInputStream fileInputStream = new FileInputStream(outputFile);
+        BufferedReader reader = new BufferedReader(new InputStreamReader(fileInputStream));
+        String expectedFirstLine = "medication_mention_address,begin,end,umls_concept_address,coding_scheme,code,cui,tui,preferredText";
+        String actualFirstLine = reader.readLine();
+        assertEquals(expectedFirstLine, actualFirstLine);
+        String expectedSecondLine = medicationMention.getAddress() + "," +
+            medicationMention.getBegin() + "," +
+            medicationMention.getEnd() + "," +
+            umlsConcept.getAddress() + "," +
+            umlsConcept.getCodingScheme() + "," +
+            umlsConcept.getCode() + "," +
+            umlsConcept.getCui() + "," +
+            umlsConcept.getTui() + "," +
+            umlsConcept.getPreferredText();
+        String actualSecondLine = reader.readLine();
+        assertEquals(expectedSecondLine, actualSecondLine);
+    }
+
+    private UmlsConcept getTestUmlsConcept(JCas jCas) {
+        UmlsConcept umlsConcept = new UmlsConcept(jCas);
+        umlsConcept.setCui("C0004057");
+        umlsConcept.setTui("T121");
+        umlsConcept.setPreferredText("Aspirin");
+        umlsConcept.setCode("1191");
+        umlsConcept.setCodingScheme("RXNORM");
+        return umlsConcept;
+    }
+
+    private MedicationMention getTestMedicationMention(JCas jCas, UmlsConcept umlsConcept) {
+        MedicationMention medicationMention = new MedicationMention(jCas);
+        medicationMention.setBegin(34);
+        medicationMention.setEnd(41);
+        medicationMention.getOntologyConceptArr();
+        int fsArraySize = 1;
+        FSArray ontologyConceptArr = new FSArray(jCas, fsArraySize);
+        ontologyConceptArr.set(0, umlsConcept);
+        medicationMention.setOntologyConceptArr(ontologyConceptArr);
+        return medicationMention;
+    }
+}
+```
+</p>
+</details>
+
+This test is ensuring that, when we add a MedicationMention to our CAS and write it with our CC, it gets correctly written in the format
+we specified. To do this, we create a CAS and add a MedicationMention manually. Then our CC will write it to a temporary location and then
+we read it to ensure it was written correctly. 
+
+Also, notice that we only added the MedicationMention to the index, not the UmlsConcept. Thus, in order to get the UmlsConcept, we
+had to select the MedicationMention because JCasUtil.select(jCas, UmlsConcept.class) wouldn't have worked. Also, notice
+how we are creating the ontologyConceptArr FSArray, adding a umlsConcept to it, and then setting the ontologyConceptArr
+on the medicationMention. This illustrates how you go about using the FSArray in the UIMA type system. 
+
 ## Package your Components
 Now you are ready to package your components so they can be used from the command line just like any other cTAKES component
 rather than from your Main files. Running programatically from a Main is mainly for developers to create and debug their components. But
@@ -1449,6 +1758,4 @@ to your piper file.
 
 
 TODO: 
-- Update POM. You do not actually need ctakes dependcies if you update the classpath...
 - Add tests to tutorial
-- Add addToIndex() documentation
