@@ -1315,7 +1315,7 @@ OntologyConcept types (in our case, they are UmlsConcepts that inherit from Onto
 ```
 So let's say that we want our output CSV to contain of all UmlsConcepts within all MedicationMentions. In this case, our output would look something like
 ```
-medication_mention_address,begin,end,umls_concept_address,coding_scheme_code,cui,tui,preferredText
+medication_mention_address,begin,end,umls_concept_address,coding_scheme,code,cui,tui,preferredText
 294,34,41,256,RXNORM,1191,C0004057,T121,Aspirin
 294,34,41,226,RXNORM,1191,C0004057,T109,Aspirin
 294,34,41,276,SNOMEDCT_US,7947003,C0004057,T121,Aspirin
