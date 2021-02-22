@@ -17,7 +17,7 @@ After completing this tutorial, you will know how to
   - [Add Log4j Logging (optional)](#add-log4j-logging-optional)
   - [Create Main Executable for Default Clinical Pipeline](#create-main-executable-for-default-clinical-pipeline)
   - [Use a Custom Dictionary (optional)](#use-a-custom-dictionary-optional)
-  - [Interpreting XMI Output from the Default Clinical Pipeline](#create-main-executable-for-default-clinical-pipeline)
+  - [Interpreting XMI Output from the Default Clinical Pipeline](#interpreting-xmi-output-from-the-default-clinical-pipeline)
     - [Review of UIMA Pipelines](#review-of-uima-pipelines)
     - [The TypeSystem Types in the XMI Tags](#the-typesystem-types-in-the-xmi-tags)
     - [Visualizing XMIs with the Annotation Viewer](#visualizing-xmis-with-the-annotation-viewer)

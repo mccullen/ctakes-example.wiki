@@ -75,6 +75,8 @@ CTAKES_HOME/resources/org/apache/ctakes/clinical/pipeline/DefaultFastPipeline.pi
 ```
 so you could just use runPiperFile by setting this path for the piper file command line argument, as described below.
 
+See [here](Developer-Tutorial#interpreting-xmi-output-from-the-default-clinical-pipeline) for how to interpret the xmi output.
+
 ### runctakesCPE
 Runs the UIMA Collection Processing Engine (CPE), which is a GUI where you can select the UIMA components (CRs, AEs, and CCs) to form your NLP pipeline
 and run it on a collection of documents. I typically favor using runPiperFile instead since this has you selecting XML descriptor files for your 
