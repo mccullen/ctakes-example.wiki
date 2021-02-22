@@ -55,9 +55,10 @@ In this example, we will walk through the full process of creating an NLP pipeli
   - Go to [Maven Central](https://mvnrepository.com/repos/central)
   - Search for "cTAKES" and you will see a bunch of the cTAKES modules. Basically, each one of these is one of the jars in CTAKES_HOME/lib
   and you will a subset of them to develop locally within intellij.
-  - You can click on one of these modules such as CTAKES Core and then select the latest version of cTAKES and copy and copy and paste 
-  the maven XML into the &lt;dependencies&gt; section of pom.xml. You only need to bring in the particular modules you need so, in some
-  cases, CTAKES Core may be enough. If it isn't, you can bring in other modules using this same method. 
+  - You can click on one of these modules and then select the latest version of cTAKES and copy and copy and paste 
+  the maven XML into the &lt;dependencies&gt; section of pom.xml. I just use CTAKES CoReference Resolver because that will get me most
+  of the modules I usually need since it has dependencies on almost everything. Thus, maven will bring in the other modules it depends on
+  automatically for you. If you need more, you can bring in other modules using this same method. 
   - I recommend setting the [dependency scope](http://maven.apache.org/guides/introduction/introduction-to-dependency-mechanism.html#Dependency_Scope) 
   for all cTAKES modules you bring in to privided.
   This means that when you package your project and its dependencies into a single jar file using maven-assembly-plugin, it WILL NOT be included. We don't want
@@ -188,26 +189,12 @@ These will be explained later. You can choose to exclude them for now if you wis
             <version>5.3</version>
         </dependency>
         <dependency>
-            <groupId>junit</groupId>
-            <artifactId>junit</artifactId>
-            <version>4.12</version>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
             <groupId>org.apache.ctakes</groupId>
-            <artifactId>ctakes-core</artifactId>
+            <artifactId>ctakes-coreference</artifactId>
             <version>4.0.0.1</version>
             <!-- Exclude dependency from jar-with-dependencies since CTAKES_HOME/lib already has this -->
             <scope>provided</scope>
         </dependency>
-        <dependency>
-            <groupId>org.apache.ctakes</groupId>
-            <artifactId>ctakes-dictionary-lookup</artifactId>
-            <version>4.0.0.1</version>
-            <!-- Exclude dependency from jar-with-dependencies since CTAKES_HOME/lib already has this -->
-            <scope>provided</scope>
-        </dependency>
-
     </dependencies>
 
 </project>
