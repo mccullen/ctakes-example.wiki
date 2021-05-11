@@ -61,7 +61,7 @@ In this example, we will walk through the full process of creating an NLP pipeli
   automatically for you. If you need more, you can bring in other modules using this same method. 
   - I recommend setting the [dependency scope](http://maven.apache.org/guides/introduction/introduction-to-dependency-mechanism.html#Dependency_Scope) 
   for all cTAKES modules you bring in to privided.
-  This means that when you package your project and its dependencies into a single jar file using maven-assembly-plugin, it WILL NOT be included. We don't want
+  This means that when you package your project and its dependencies into a single jar file using maven-shade-plugin, it WILL NOT be included. We don't want
   it included because it is already in CTAKES_HOME/lib so we don't need it when we run it using the CTAKES_HOME/bin binaries. However, it probably wouldn't cause
   a problem if it were included unless we created our own custom type (which we will do later in this tutorial) because then the ctakes typesystem may
   override our custom one rather than merging with it.
@@ -95,7 +95,7 @@ These will be explained later. You can choose to exclude them for now if you wis
 
     <groupId>org.example</groupId>
     <artifactId>ctakes-example</artifactId>
-    <version>1.0-SNAPSHOT</version>
+    <version>1.0</version>
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     </properties>
@@ -157,25 +157,34 @@ These will be explained later. You can choose to exclude them for now if you wis
 
             <!-- Package all jars together -->
             <plugin>
-                <artifactId>maven-assembly-plugin</artifactId>
-                <version>3.3.0</version>
-                <configuration>
-                    <descriptorRefs>
-                        <descriptorRef>jar-with-dependencies</descriptorRef>
-                    </descriptorRefs>
-                    <archive>
-                        <manifest>
-                            <mainClass>tutorial.Main</mainClass>
-                        </manifest>
-                    </archive>
-                </configuration>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-shade-plugin</artifactId>
+                <version>3.2.4</version>
                 <executions>
                     <execution>
-                        <id>make-assembly</id> <!-- this is used for inheritance merges -->
-                        <phase>package</phase> <!-- bind to the packaging phase -->
+                        <phase>package</phase>
                         <goals>
-                            <goal>single</goal>
+                            <goal>shade</goal>
                         </goals>
+                        <configuration>
+                            <filters>
+                                <filter>
+                                    <artifact>*:*</artifact>
+                                    <excludes>
+                                        <exclude>META-INF/*.SF</exclude>
+                                        <exclude>META-INF/*.DSA</exclude>
+                                        <exclude>META-INF/*.RSA</exclude>
+                                    </excludes>
+                                </filter>
+                            </filters>
+                            <transformers>
+                                <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
+                                    <manifestEntries>
+                                        <Main-Class>tutorial.CreateAEDescriptorMain</Main-Class>
+                                    </manifestEntries>
+                                </transformer>
+                            </transformers>
+                        </configuration>
                     </execution>
                 </executions>
             </plugin>
@@ -290,7 +299,7 @@ import org.apache.ctakes.dictionary.lookup2.util.UmlsUserApprover;
 
 public class DefaultClinicalPipelineMain {
     // CHANGE THESE VALUES FOR YOUR ENVIRONMENT!!!
-    public static final String PIPER_FILE = "C:/root/vdt/icapa/nlp/apache-ctakes-4.0.0/resources/org/apache/ctakes/clinical/pipeline/DefaultFastPipeline.piper";
+    public static final String PIPER_FILE = System.getenv("CTAKES_HOME") + "/resources/org/apache/ctakes/clinical/pipeline/DefaultFastPipeline.piper";
     public static final String INPUT_DIR = "references/default-clinical-pipeline/notes/";
     public static final String OUTPUT_DIR = "references/default-clinical-pipeline/annotations/";
     public static final String UMLS_KEY = Util.getProperty("umls.key");
@@ -316,6 +325,7 @@ public class DefaultClinicalPipelineMain {
         builder.run();
     }
 }
+
 ```
 </p>
 </details>
@@ -1694,33 +1704,47 @@ you can simply do "mvn package" from your project root or using the maven tool w
 that you can put in CTAKES_HOME/lib. However, if you have dependencies, you will need to copy all your dependant jar files into CTAKES_HOME/lib
 as well. Alternatively, you can package all your components and dependencies together into a single jar file. Since the CC we created above
 depends on OpenCSV, we will need to either copy our jar and OpenCSV's jar into CTAKES_HOME/lib or bundle them both together. Let's do the
-latter using the [Maven Assembly Plugin](https://maven.apache.org/plugins/maven-assembly-plugin/usage.html). Add this to your POM if you
+latter using the [Maven Shade Plugin](http://maven.apache.org/plugins/maven-shade-plugin/). Add this to your POM if you
 have not done so already.
 ```xml
 <!-- Package all jars together -->
 <plugin>
-    <artifactId>maven-assembly-plugin</artifactId>
-    <version>3.3.0</version>
-    <configuration>
-        <descriptorRefs>
-            <descriptorRef>jar-with-dependencies</descriptorRef>
-        </descriptorRefs>
-    </configuration>
+    <groupId>org.apache.maven.plugins</groupId>
+    <artifactId>maven-shade-plugin</artifactId>
+    <version>3.2.4</version>
     <executions>
         <execution>
-            <id>make-assembly</id> <!-- this is used for inheritance merges -->
-            <phase>package</phase> <!-- bind to the packaging phase -->
+            <phase>package</phase>
             <goals>
-                <goal>single</goal>
+                <goal>shade</goal>
             </goals>
+            <configuration>
+                <filters>
+                    <filter>
+                        <artifact>*:*</artifact>
+                        <excludes>
+                            <exclude>META-INF/*.SF</exclude>
+                            <exclude>META-INF/*.DSA</exclude>
+                            <exclude>META-INF/*.RSA</exclude>
+                        </excludes>
+                    </filter>
+                </filters>
+                <transformers>
+                    <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
+                        <manifestEntries>
+                            <Main-Class>tutorial.CreateAEDescriptorMain</Main-Class>
+                        </manifestEntries>
+                    </transformer>
+                </transformers>
+            </configuration>
         </execution>
     </executions>
 </plugin>
 ```
 This tells maven to package all your java class files and dependencies together into a single jar during the package phase. So run mvn package
 or click "Package" from the Maven tool window and you should find that you get two jars in your target directory:
-- **ctakes-example-1.0-SNAPSHOT.jar**: The regular jar with just your class files.
-- **ctakes-example-1.0-SNAPSHOT-jar-with-dependencies.jar**: The jar with all the dependencies in your pom.xml file
+- **original-ctakes-example-1.0.jar**: The regular jar with just your class files.
+- **ctakes-example-1.0.jar**: The jar with all the dependencies in your pom.xml file
 
 Take the jar with dependencies and put it in CTAKES_HOME/lib. This should include your custom UIMA components as well as all the dependencies,
 namely OpenCSV. 
@@ -1742,3 +1766,7 @@ umls key. You could also have done this in your piper file if you wanted by addi
 set umlsKey=<umls-keys>
 ```
 to your piper file.
+
+Also note that runPiperFile.bat will run using CTAKES_HOME as the current working directory. So if you use the same piper
+files that we have been using in this tutorial, you may need to replace the relative file paths with absolute file paths.
+Alternatively, just copy and paste the references directory over to CTAKES_HOME.
