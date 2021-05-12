@@ -9,7 +9,8 @@ After completing this tutorial, you will know how to
 - Create a custom UMLS type and merge it into the cTAKES TypeSystem
 - Integrate a custom UMLS dictionary into cTAKES
 - Visualize XMI annotation files using the UIMA Annotation Viewer
-- Package your UIMA components for use with the CTAKES_HOME/bin binaries
+- Package your UIMA components for use with the CTAKES_HOME/bin binaries and piper files
+- Package cTAKES into your an uber jar with your own components and run its Main methods
 
 # Table of Contents
 - [Setup](#setup)
@@ -1815,5 +1816,5 @@ If you do not want to have to keep repackaging every time you run a different Ma
 ```
 java -cp ./ctakes-example-1.0.jar tutorial.AEMain
 ```
-This will set the java classpath to your jar. Recall that it will look for a piper file relative to your current working
+This will set the java classpath to your jar and run the tutorial.AEMain method. Recall that it will look for a piper file relative to your current working
 directory so make sure you have one there. 
