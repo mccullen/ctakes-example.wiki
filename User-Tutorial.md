@@ -10,7 +10,9 @@ Mainly, you will get a greater understanding of what is contained in each of the
 
 # cTAKES User Tutorial
 Follow the [User Install Guide](https://cwiki.apache.org/confluence/display/CTAKES/cTAKES+4.0+User+Install+Guide#cTAKES4.0UserInstallGuide-ProcessdocumentsusingcTAKES) to 
-install cTAKES. Most likely, you will want to start with [running the default clinical pipeline](#runClinicalPipeline), but there are other binaries that cTAKES contains
+install cTAKES. Make sure you set CTAKES_HOME to the installation directory. Also, make sure you download the separately bundled resources to CTAKES_HOME, as per
+the instructions on the user install guide.
+Most likely, you will want to start with [running the default clinical pipeline](#runClinicalPipeline), but there are other binaries that cTAKES contains
 and the main ones are described below. 
 
 **IMORTANT NOTE**: You will need to create a UMLS account and make note of your UMLS key. cTAKES will use this behind the scenes. Until recently, you

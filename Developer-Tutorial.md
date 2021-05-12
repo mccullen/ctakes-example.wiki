@@ -62,18 +62,22 @@ In this example, we will walk through the full process of creating an NLP pipeli
   of the modules I usually need since it has dependencies on almost everything. Thus, maven will bring in the other modules it depends on
   automatically for you. If you need more, you can bring in other modules using this same method. 
   - I recommend setting the [dependency scope](http://maven.apache.org/guides/introduction/introduction-to-dependency-mechanism.html#Dependency_Scope) 
-  for all cTAKES modules you bring in to privided.
+  for all cTAKES modules you bring in to privided **if** you merely intend to integrate them into a ctakes installation.
   This means that when you package your project and its dependencies into a single jar file using maven-shade-plugin, it WILL NOT be included. We don't want
   it included because it is already in CTAKES_HOME/lib so we don't need it when we run it using the CTAKES_HOME/bin binaries. However, it probably wouldn't cause
   a problem if it were included unless we created our own custom type (which we will do later in this tutorial) because then the ctakes typesystem may
-  override our custom one rather than merging with it.
+  override our custom one rather than merging with it. If you set the scope to provided, make sure you add ctakes to your classpath in intellij
+  so it can find the ctakes binaries. See the second informative note below.
+- Install ctakes. Follow the [user install guide](https://cwiki.apache.org/confluence/display/CTAKES/cTAKES+4.0+User+Install+Guide#cTAKES4.0UserInstallGuide-ProcessdocumentsusingcTAKES).
+Make sure you set CTAKES_HOME to the installation directory. Also, make sure you install the separately bundled resources to CTAKES_HOME.
 
 **Informative Note**: cTAKES depends on uimaFIT. This is why you will see the uimaFIT jar in CTAKES_HOME/lib. However, you do not need to explicitly list
   it as a dependency. Maven will automatically download cTAKES and all of its dependencies for you. Also, if you did decide to bring in uimaFIT, you would
   have to use version 2.x.x. cTAKES will not work with uimaFIT version 3.x.x.
 
-**Informative Note**: If you wanted, you could add cTAKES to your classpath in intellij rather than bring into your local maven repository with the scope set
-to provided. You will notice that the runPiperFile binary in CTAKES_HOME/bin does exactly this using the -cp (classpath) argument. This file basically wraps a 
+**Informative Note**: You can add cTAKES to your classpath in intellij rather than bring into your local maven repository. This is necessary if you
+are using ctakes from Intellij but have the ctakes scope set to provided in pom.xml.
+You will notice that the runPiperFile binary in CTAKES_HOME/bin does exactly this using the -cp (classpath) argument. This file basically wraps a 
 java command which sets the classpath and executes the main() method in PiperFileRunner.java. A lot of the code in this first example is taken from there.
 To similarly set the classpath in intellij:
 - Right-click the project name "ctakes-example" -> Open Module Settings -> click on the "+" button -> Jars or directories
@@ -203,8 +207,8 @@ These will be explained later. You can choose to exclude them for now if you wis
             <groupId>org.apache.ctakes</groupId>
             <artifactId>ctakes-coreference</artifactId>
             <version>4.0.0.1</version>
-            <!-- Exclude dependency from jar-with-dependencies since CTAKES_HOME/lib already has this -->
-            <scope>provided</scope>
+            <!-- Exclude dependency from shaded jar if you want since CTAKES_HOME/lib already has this -->
+            <!--<scope>provided</scope>-->
         </dependency>
     </dependencies>
 
