@@ -217,8 +217,7 @@ These will be explained later. You can choose to exclude them for now if you wis
 </p>
 </details>
 
-Now your pom.xml should look something like the image below. To actually download the dependencies, click the refresh button on the [Maven Tool Window](https://www.jetbrains.com/help/idea/maven-projects-tool-window.html)
-![](images/dependencies.png)
+To actually download the dependencies, click the refresh button on the [Maven Tool Window](https://www.jetbrains.com/help/idea/maven-projects-tool-window.html)
 
 [Download cTAKES source](https://cwiki.apache.org/confluence/display/CTAKES/cTAKES+4.0+Developer+Install+Guide) (optional)
 - You do not actually need the cTAKES source to develop new UIMA components for cTAKES, but it can be useful for reference
