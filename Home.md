@@ -7,7 +7,7 @@ it.
 walk you through a series of concrete examples contained in this repository so you can easily
 follow along.
 
-Also, if you are relitavely new to UIMA and cTAKES, check out the Introduction. That page is
+Also, if you are relitavely new to UIMA and cTAKES, check out the [Introduction](introduction). That page is
 a brief overview of the most popular UIMA and cTAKES jargon that many tutorials and guides
 presume that you already know, which can be frustrating if you don't. If you do not know what
 I mean by AE, CC, CR, CAS, UIMA Pipeline, UIMA Type, or UIMA Component, check out that guide.

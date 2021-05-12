@@ -1,6 +1,6 @@
 # Menu
-* [Home](https://github.com/mccullen/ctakes-example/wiki/Home)
+* [Home](Home)
 * [Introduction](Introduction)
-* [User Tutorial](https://github.com/mccullen/ctakes-example/wiki/User-Tutorial)
-* [Developer Tutorial](https://github.com/mccullen/ctakes-example/wiki/Developer-Tutorial)
-* [References](https://github.com/mccullen/ctakes-example/wiki/References)
+* [User Tutorial](User-Tutorial)
+* [Developer Tutorial](Developer-Tutorial)
+* [References](References)
