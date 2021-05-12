@@ -42,6 +42,7 @@ After completing this tutorial, you will know how to
   - [Add Unit Tests for our MedicationMentionWriter CC](#add-unit-tests-for-our-medicationmentionwriter-cc)
 - [Package your Components](#package-your-components)
   - [Use Package with cTAKES Binaries](#use-package-with-ctakes-binaries)
+  - [Run Main in Jar Package](#run-main-in-jar-package)
 
 In this example, we will walk through the full process of creating an NLP pipeline using UIMA and cTAKES. We will define our own UIMA components and make use of existing ones provided by cTAKES. 
 ## Setup
@@ -1746,10 +1747,32 @@ or click "Package" from the Maven tool window and you should find that you get t
 - **original-ctakes-example-1.0.jar**: The regular jar with just your class files.
 - **ctakes-example-1.0.jar**: The jar with all the dependencies in your pom.xml file
 
+Now you can add this jar package to the cTAKES library under CTAKES_HOME/lib 
+if all you want to do is be able to use your custom components in piper files that you run with runPiperFile.bat. 
+However, if you want to run the Main methods you created, you can execute the jar directly. We will go over each of
+these options below.
+
 Take the jar with dependencies and put it in CTAKES_HOME/lib. This should include your custom UIMA components as well as all the dependencies,
 namely OpenCSV. 
 
 ### Use Package with cTAKES Binaries
+If you want to run your custom components in piper files that you run with runPiperFile.bat, you need to take the
+jar with dependencies created above and put it in CTAKES_HOME/lib. This "uber jar" should 
+include your custom UIMA components as well as all the
+dependencies, namely OpenCSV. However, you do not need to include the ctakes dependencies since they are already
+under CTAKES_HOME/lib, though it shouldn't hurt if you do as long as the versions are compatible. You would exclude 
+the ctakes dependency by setting its scope to private in your pom.xml and then re-running "mvn package"
+
+```java
+<dependency>
+    <groupId>org.apache.ctakes</groupId>
+    <artifactId>ctakes-coreference</artifactId>
+    <version>4.0.0.1</version>
+    <!-- Exclude dependency from shaded jar if you want since CTAKES_HOME/lib already has this -->
+    <scope>provided</scope>
+</dependency>
+```
+
 Now that you have your custom components and dependencies in CTAKES_HOME/lib, you are ready to run them with the cTAKES binaries
 rather than from a main() method. 
 
@@ -1770,3 +1793,27 @@ to your piper file.
 Also note that runPiperFile.bat will run using CTAKES_HOME as the current working directory. So if you use the same piper
 files that we have been using in this tutorial, you may need to replace the relative file paths with absolute file paths.
 Alternatively, just copy and paste the references directory over to CTAKES_HOME.
+
+### Run Main in Jar Package
+If you want to run the Main methods you created, you can execute the jar directly rather than copy it over
+into CTAKES_HOME/lib. To do this, you will need to ensure that the path values in your main are set correctly. 
+For example, in AEMain, we have a relative PIPER_FILE path that points to references/ae/ae.piper. This path is
+relative to your **current working directory**.  Also, you will need to ensure that the scope of the ctakes dependency
+in pom.xml is set to compile (the default) unless you indend to put it on your java classpath when you run it. 
+It is also worth noting that the CTAKES_HOME environment variable should still be set because cTAKES will load
+some files from there. If you are unable to set it due to security restrictions, try placing the jar in CTAKES_HOME
+and running it from there.
+
+Each jar can only have one Main method specified in its **manifest**. In your pom, you can set this Main by updating the Main-Class
+in the maven shade plugin in pom.xml and repackaging with "mvn package". Then you can simply run
+```
+java -jar ctakes-example-1.0.jar
+```
+to execute that main method.
+
+If you do not want to have to keep repackaging every time you run a different Main method, you can use this command instead
+```
+java -cp ./ctakes-example-1.0.jar tutorial.AEMain
+```
+This will set the java classpath to your jar. Recall that it will look for a piper file relative to your current working
+directory so make sure you have one there. 
