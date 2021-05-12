@@ -1,9 +1,9 @@
 Welcome to the ctakes-example wiki!
 
 There are two main tutorials in this wiki:
-- User Tutorial: This will teach you what is contained in the cTAKES download and how to use
+- [User Tutorial](https://github.com/mccullen/ctakes-example/wiki/User-Tutorial): This will teach you what is contained in the cTAKES download and how to use
 it.
-- Developer Tutorial: This will teach you how to extend and develop against cTAKES. It will
+- [Developer Tutorial](Developer-Tutorial): This will teach you how to extend and develop against cTAKES. It will
 walk you through a series of concrete examples contained in this repository so you can easily
 follow along.
 
