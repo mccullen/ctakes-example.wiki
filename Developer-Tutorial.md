@@ -1763,7 +1763,7 @@ dependencies, namely OpenCSV. However, you do not need to include the ctakes dep
 under CTAKES_HOME/lib, though it shouldn't hurt if you do as long as the versions are compatible. You would exclude 
 the ctakes dependency by setting its scope to private in your pom.xml and then re-running "mvn package"
 
-```java
+```xml
 <dependency>
     <groupId>org.apache.ctakes</groupId>
     <artifactId>ctakes-coreference</artifactId>
