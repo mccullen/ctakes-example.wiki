@@ -15,7 +15,6 @@ After completing this tutorial, you will know how to
 # Table of Contents
 - [Setup](#setup)
 - [Run the Default Clinical Pipeline](#run-the-default-clinical-pipeline)
-  - [Add Log4j Logging (optional)](#add-log4j-logging-optional)
   - [Create Main Executable for Default Clinical Pipeline](#create-main-executable-for-default-clinical-pipeline)
   - [Use a Custom Dictionary (optional)](#use-a-custom-dictionary-optional)
   - [Interpreting XMI Output from the Default Clinical Pipeline](#interpreting-xmi-output-from-the-default-clinical-pipeline)
@@ -26,6 +25,7 @@ After completing this tutorial, you will know how to
   - [Create a CR Main File](#create-a-cr-main-file)
   - [Create a Piper File that uses our Custom CR](#create-a-piper-file-that-uses-our-custom-cr)
   - [Create The Line Reader CR](#create-the-line-reader-cr)
+  - [Log4j Logging](#log4j-logging)
   - [Add Unit Tests for our LineReader CR](#add-unit-tests-for-our-linereader-cr)
 - [Create an AE](#create-an-ae)
   - [Create a Piper File for our Custom AE](#create-a-piper-file-for-our-custom-ae)
@@ -259,28 +259,6 @@ The patient says they took 325 mg aspirin for knee pain.
 ```
 Patient is doing fine but probably taking too many fictional drugs. Cholesterol is acceptable. Heartrate is elevated.
 ```
-
-### Add Log4j Logging (optional)
-Like most java applications, cTAKES uses Log4j to log information. If you want, you can add some log4j configuration to configure your logging. 
-If you do not do this, the default log4j settings will be used. 
-
-Go to CTAKES_HOME/config/log4j.xml and copy the file to src/main/resources
-
-I will not go over how to use log4j. Click [here](https://www.youtube.com/watch?v=-GkRuFU_sUg&t=310s&ab_channel=BrandanJones) for a 
-good video tutorial. 
-
-The main part of interest to you will be this section.
-```xml
-<root>
-    <level value="INFO"/>
-    <appender-ref ref="consoleAppender" />
-    <!-- <appender-ref ref="fileAppender" /> -->
-</root>
-```
-
-Here you can change the logging level, which determins what stuff to log (errors, info, warnings, etc.) 
-and whether or not you want to persist the logs to a file or if merely displaying in the console is sufficient. 
-For development within intellij, I typically do not include the fileAppender but I wont tell you what to do.
 
 ### Create Main Executable for Default Clinical Pipeline
 Now let's create a DefaultClinicalPipelineMain.java class to serve as your entry point into the program.
@@ -828,6 +806,31 @@ Check the comments and code for a detailed description of everything. To summara
 
 Now you should be able to run this program and have the output show up in the OutputDirectory defined in the piper file
 on the FileTreeXmiWriter CC provided by cTAKES. The file names should be &lt;document-id&gt;.xmi
+
+### Log4j Logging
+You will notice that we are using a LOGGER to log information and errors. 
+Like most java applications, cTAKES uses Log4j to log information so it is worth getting familiar with. 
+I will not give a full log4j tutorial but you can click [here](https://www.youtube.com/watch?v=-GkRuFU_sUg&t=310s&ab_channel=BrandanJones) for a 
+good video tutorial. 
+
+Usually, you should use the -Dlog4j.configuration=path/to/log4j.xml
+argument to configure the logging. In the case of cTAKES, this configuration can be found in CTAKES_HOME/config/log4j.xml and you will notice
+that this argument is being used in the cTAKES binaries. 
+The main part of interest to you will be this section.
+```xml
+<root>
+    <level value="INFO"/>
+    <appender-ref ref="consoleAppender" />
+    <!-- <appender-ref ref="fileAppender" /> -->
+</root>
+```
+
+Here you can change the logging level, which determins what stuff to log (errors, info, warnings, etc.) 
+and whether or not you want to persist the logs to a file or if merely displaying in the console is sufficient. 
+
+You probably should not include a log4j configuration file in your project resources since you do not want it
+to get bundled up into your jar and isn't necessary anyway. Again, it is up to the user to set the -Dlog4j.configuration argument or else
+the default configuration will be used. 
 
 ### Add Unit Tests for our LineReader CR
 If you want, you can add unit tests for our LineReader to ensure that, if you make changes later, it doesn't break everything.
