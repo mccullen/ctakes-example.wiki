@@ -93,10 +93,10 @@ or running the annotator in a developer environment.
 2. View information in XMI output files from the FileTreeXmiWriter (the default Cas Consumer and the one used in the default clinical pipeline). 
 I recommend using the UIMA annotationViewer instead (see [here](Developer-Tutorial#visualizing-xmis-with-the-annotation-viewer)), but 
 if you insist on using the CVD, follow these steps
-  - Select **File** > **Read Type System File**
-  - Select TypeSystem.xml in ```CTAKES_HOME/resources/org/apace/ctakes/typesystem/types```
-  - Select **File** > **Read XMI CAS File**
-  - Select any .xmi file in your output directory
+   - Select **File** > **Read Type System File**
+   - Select TypeSystem.xml in ```CTAKES_HOME/resources/org/apace/ctakes/typesystem/types```
+   - Select **File** > **Read XMI CAS File**
+   - Select any .xmi file in your output directory
 ### runDictionaryCreator
 Runs a GUI tool for creating a dictionary of UIMA vocabularies that you want cTAKES to use for its annotations. The default clinical pipeline
 will use the dictionary in 
