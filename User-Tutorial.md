@@ -84,10 +84,19 @@ Runs the UIMA Collection Processing Engine (CPE), which is a GUI where you can s
 and run it on a collection of documents. I typically favor using runPiperFile instead since this has you selecting XML descriptor files for your 
 component and I prefer to use uimaFIT and avoid XML descriptor files.
 ### runctakesCVD
-Runs the CAS Visual Debugger (CVD), which is a GUI where you can run an AE on a single document by selecting its XML descriptor file and 
+Runs the CAS Visual Debugger (CVD), which is a GUI where you can do two primary tasks
+
+1. Run an AE on a single document by selecting its XML descriptor file and 
 pasting your document in a text box. After running your AE, the annotations in the CAS will appear in another pane in the GUI.
 Again, I typically prefer not to work with XML descriptor files so I favor either runPiperFile
 or running the annotator in a developer environment.
+2. View information in XMI output files from the FileTreeXmiWriter (the default Cas Consumer and the one used in the default clinical pipeline). 
+I recommend using the UIMA annotationViewer instead (see [here](Developer-Tutorial#visualizing-xmis-with-the-annotation-viewer)), but 
+if you insist on using the CVD, follow these steps
+  - Select **File** > **Read Type System File**
+  - Select TypeSystem.xml in ```CTAKES_HOME/resources/org/apace/ctakes/typesystem/types```
+  - Select **File** > **Read XMI CAS File**
+  - Select any .xmi file in your output directory
 ### runDictionaryCreator
 Runs a GUI tool for creating a dictionary of UIMA vocabularies that you want cTAKES to use for its annotations. The default clinical pipeline
 will use the dictionary in 
