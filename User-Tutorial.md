@@ -110,7 +110,7 @@ The video [here](https://www.youtube.com/watch?v=4aOnafv-NQs&ab_channel=MatthewV
 runPiperFile you can set the command line option to specify your custom dictionary.
 ### runPiperCreator
 Runs a GUI tool to create a piper file. I generally do not use this either since creating piper files is pretty simple. But it can 
-be useful to get a list of all the UIMA components available.
+be useful to get a list of all the UIMA components available, which you can also view [here](https://cwiki.apache.org/confluence/display/CTAKES/cTAKES+4.0+Component+Use+Guide)
 ### runPiperFile
 Runs a [piper file](https://cwiki.apache.org/confluence/display/CTAKES/Piper+Files). You just need to supply the command line arguments. For example,
 you could run the default clinical pipeline using this command but specify your own custom dictionary that you created using runDictionaryCreator using
